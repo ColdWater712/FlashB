@@ -90,7 +90,7 @@ export function RoutinesClient({
       <div className="mx-auto grid max-w-[1120px] gap-6 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="weekly-title" className="min-w-0 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="weekly-title" className="text-[15px] font-semibold">
+            <h2 id="weekly-title" className="text-[15px] font-medium text-ink">
               Jadwal tetap mingguan
             </h2>
             <Button
@@ -123,8 +123,8 @@ export function RoutinesClient({
             </Notice>
           )}
 
-          <p className="text-[13px] text-slate-soft">
-            Seret di kolom hari untuk menambah jadwal (seret ke samping untuk beberapa hari sekaligus). Seret blok untuk memindah, tarik tepi bawahnya untuk mengubah durasi, klik blok untuk mengubah nama, kategori, atau menonaktifkan. Di layar sentuh, ketuk slot kosong untuk menambah.
+          <p className="text-[13px] leading-5 text-slate-soft">
+            Seret di grid untuk membuat atau memindah jadwal, tarik tepi bawah untuk ubah durasi, atau klik blok untuk edit (di layar sentuh, ketuk slot kosong)
           </p>
           <WeekTimetable
             routines={view}
@@ -139,9 +139,9 @@ export function RoutinesClient({
             onChangeTime={changeTime}
           />
 
-          <h2 className="pt-2 text-[15px] font-semibold">Tanggal tertentu</h2>
+          <h2 className="pt-2 text-[15px] font-medium text-ink">Tanggal tertentu</h2>
           {dated.length === 0 ? (
-            <p className="text-[13.5px] text-slate-soft">Belum ada. Pakai ini untuk acara tetap yang hanya sekali, mis. ujian atau wisuda.</p>
+            <p className="text-[13px] leading-5 text-slate-soft">Belum ada. Pakai ini untuk acara tetap yang hanya sekali, mis. ujian atau wisuda.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {dated.map((r) => (
@@ -149,15 +149,15 @@ export function RoutinesClient({
               ))}
             </div>
           )}
-          <h2 className="pt-2 text-[15px] font-semibold">Tanggal nonaktif yang akan datang</h2>
+          <h2 className="pt-2 text-[15px] font-medium text-ink">Tanggal nonaktif yang akan datang</h2>
           {upcomingSkips.length === 0 ? (
-            <p className="text-[13.5px] text-slate-soft">
-              Tidak ada. Bila suatu jadwal tetap tidak berlangsung pada tanggal tertentu (mis. kelas dibatalkan), klik bloknya lalu pilih Nonaktifkan tanggal tertentu. Minggu-minggu lainnya tetap berjalan.
+            <p className="text-[13px] leading-5 text-slate-soft">
+              Tidak ada. Klik blok di timetable lalu pilih Nonaktifkan tanggal tertentu bila ada jadwal yang dibatalkan satu kali.
             </p>
           ) : (
             <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-card)] border border-hairline">
               {upcomingSkips.map(({ skip, routine }) => (
-                <li key={skip.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13.5px]">
+                <li key={skip.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-[13px]">
                   <IconCalendarOff size={15} className="shrink-0 text-slate-soft" />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium line-through decoration-slate-soft">{routine?.title ?? "Jadwal tetap"}</span>
@@ -234,8 +234,11 @@ function RoutineChip({
   showDate?: boolean;
 }) {
   return (
-    <span className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-fixed px-3 py-1.5 text-[13px] ${r.is_active ? "" : "opacity-50"}`}>
-      <button onClick={onEdit} className="flex items-center gap-1.5 text-left hover:underline" title={category ? `Ubah · ${category.name}` : "Ubah"}>
+    <span
+      className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline border-l-2 bg-surface px-3 py-2 text-[13px] transition-colors hover:bg-surface-hover ${r.is_active ? "" : "opacity-50"}`}
+      style={category ? { borderLeftColor: category.color } : undefined}
+    >
+      <button onClick={onEdit} className="flex items-center gap-2 text-left" title={category ? `Ubah · ${category.name}` : "Ubah"}>
         {category && <CategoryDot color={category.color} />}
         <span className="font-medium text-ink">{r.title}</span>
         <span className="tabular text-slate-soft">
@@ -347,7 +350,7 @@ function RoutineForm({
                 );
               })}
             </div>
-            {routine && <p className="mt-1.5 text-[12px] text-slate-soft">Hari tambahan disimpan sebagai jadwal terpisah.</p>}
+            {routine && <p className="mt-2 text-[12px] text-slate-soft">Hari tambahan disimpan sebagai jadwal terpisah</p>}
           </fieldset>
         ) : (
           <Field label="Tanggal">
@@ -375,13 +378,13 @@ function RoutineForm({
         {routine && routine.is_active && (
           <Link
             href={`/routines/${routine.id}/nonaktif`}
-            className="flex items-center gap-3 rounded-[var(--radius-control)] border border-hairline px-3 py-2.5 text-[13.5px] transition-colors hover:bg-surface-hover"
+            className="flex items-center gap-3 rounded-[var(--radius-control)] border border-hairline px-3 py-2 text-[13px] transition-colors hover:bg-surface-hover"
           >
             <IconCalendarOff size={16} className="shrink-0 text-slate-soft" />
             <span className="min-w-0 flex-1">
               <span className="font-medium">Nonaktifkan tanggal tertentu</span>
-              <span className="block text-[12.5px] text-slate-soft">
-                {upcomingOff > 0 ? `${upcomingOff} tanggal sudah nonaktif. ` : ""}Pilih di kalender; minggu lain tetap berjalan.
+              <span className="block text-[12px] text-slate-soft">
+                {upcomingOff > 0 ? `${upcomingOff} tanggal nonaktif · ` : ""}Pilih di kalender; minggu lain tetap berjalan
               </span>
             </span>
             <IconArrowRight size={15} className="shrink-0 text-slate-soft" />
@@ -416,10 +419,10 @@ function RhythmCard({ rhythm, onSaved }: { rhythm: Rhythm; onSaved: (r: ActionRe
 
   return (
     <section aria-labelledby="rhythm-title" className="h-fit rounded-[var(--radius-card)] border border-hairline bg-surface p-4">
-      <h2 id="rhythm-title" className="text-[15px] font-semibold">
+      <h2 id="rhythm-title" className="text-[15px] font-medium text-ink">
         Jam tidur & fokus
       </h2>
-      <p className="mt-1 text-[13px] text-slate-soft">FlashB hanya menjadwalkan di antara jam bangun dan jam tidur, dan menaruh tugas penting di jam fokus.</p>
+      <p className="mt-1 text-[13px] leading-5 text-slate-soft">FlashB hanya menjadwalkan di antara jam bangun dan jam tidur, dan menaruh tugas penting di jam fokus.</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Field label="Bangun">
           <input type="time" value={wake} onChange={(e) => setWake(e.target.value)} className={`${inputClass} tabular`} />
@@ -428,12 +431,12 @@ function RhythmCard({ rhythm, onSaved }: { rhythm: Rhythm; onSaved: (r: ActionRe
           <input type="time" value={sleep} onChange={(e) => setSleep(e.target.value)} className={`${inputClass} tabular`} />
         </Field>
       </div>
-      <p className="tabular mt-2 text-[12.5px] text-slate-soft">
+      <p className="tabular mt-2 text-[12px] text-slate-soft">
         Jam aktif {Math.floor(span / 60)} jam{span % 60 ? ` ${span % 60} menit` : ""}
       </p>
       <fieldset className="mt-4">
         <legend className="text-[13px] font-medium">Jam fokus utama</legend>
-        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+        <div className="mt-2 grid grid-cols-3 gap-2">
           {FOCUS.map((f) => (
             <button
               key={f.v}
@@ -444,8 +447,8 @@ function RhythmCard({ rhythm, onSaved }: { rhythm: Rhythm; onSaved: (r: ActionRe
                 focus === f.v ? "border-blue bg-blue-tint text-blue-deep" : "border-hairline text-slate hover:text-ink"
               }`}
             >
-              <span className="block text-[13.5px] font-medium">{f.label}</span>
-              <span className="tabular block text-[11.5px] opacity-80">{f.hint}</span>
+              <span className="block text-[13px] font-medium">{f.label}</span>
+              <span className="tabular block text-[11px] opacity-80">{f.hint}</span>
             </button>
           ))}
         </div>

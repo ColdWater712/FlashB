@@ -27,7 +27,7 @@ export function CategoryPicker({
   return (
     <fieldset>
       <legend className="text-[13px] font-medium">Kategori</legend>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-2">
         <Pill selected={value === null} onClick={() => onChange(null)}>
           Tanpa kategori
         </Pill>
@@ -41,7 +41,7 @@ export function CategoryPicker({
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-hairline px-3 text-[13px] text-slate hover:bg-surface-hover hover:text-ink"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-hairline px-3 text-[13px] text-slate transition-colors hover:bg-surface-hover hover:text-ink"
           >
             <IconPlus size={13} /> Kategori baru
           </button>
@@ -69,7 +69,7 @@ function Pill({ selected, onClick, children }: { selected: boolean; onClick: () 
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+      className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-[13px] font-medium transition-colors ${
         selected ? "border-blue bg-blue-tint text-blue-deep" : "border-hairline text-slate hover:bg-surface-hover hover:text-ink"
       }`}
     >

@@ -121,7 +121,7 @@ export function NonaktifClient({
                 </h2>
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className={`text-[20px] font-semibold tracking-tight ${off.has(next) ? "text-slate-soft line-through" : ""}`}>{fmtDayLong(next)}</p>
+                    <p className={`text-[20px] font-medium ${off.has(next) ? "text-slate-soft line-through" : "text-ink"}`}>{fmtDayLong(next)}</p>
                     <p className="tabular text-[13px] text-slate">
                       {routine.start_time}–{routine.end_time}
                       {off.has(next) ? " · nonaktif" : ""}
@@ -138,7 +138,7 @@ export function NonaktifClient({
                   )}
                 </div>
                 {!nextIsThisWeek && routine.is_recurring && (
-                  <p className="mt-2 text-[12.5px] text-slate-soft">{dayName} minggu ini sudah lewat, jadi pilihan tercepat adalah minggu depan.</p>
+                  <p className="mt-2 text-[12px] text-slate-soft">{dayName} minggu ini sudah lewat, jadi pilihan tercepat adalah minggu depan</p>
                 )}
               </section>
             )}
@@ -146,7 +146,7 @@ export function NonaktifClient({
             {/* Kalender: hanya hari jadwal ini yang bisa dipilih */}
             <section aria-labelledby="cal-title">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="cal-title" className="text-[15px] font-semibold">
+                <h2 id="cal-title" className="text-[15px] font-medium text-ink">
                   Pilih tanggal lain
                 </h2>
                 <div className="flex items-center gap-1">

@@ -191,7 +191,7 @@ export function WeekTimetable({
         <div className="grid border-b border-hairline bg-surface" style={{ gridTemplateColumns: `${LABEL_W}px repeat(7, 1fr)` }}>
           <span />
           {WEEK.map((w) => (
-            <div key={w.d} className="border-l border-hairline-soft px-2 py-2 text-center text-[12.5px] font-medium text-slate">
+            <div key={w.d} className="border-l border-hairline-soft px-2 py-2 text-center text-[12px] font-medium text-slate">
               <span className="hidden sm:inline">{w.long}</span>
               <span className="sm:hidden">{w.short}</span>
             </div>
@@ -245,31 +245,32 @@ export function WeekTimetable({
                     // ketukan sentuh tidak melewati onUp
                     if ((ev.nativeEvent as PointerEvent).pointerType === "touch") onEdit(r);
                   }}
-                  className={`group absolute overflow-hidden rounded-[6px] border px-1.5 py-1 text-[12px] leading-tight text-ink ${
-                    dragging ? "z-20 shadow-[var(--shadow-pop)]" : "z-10 cursor-grab hover:brightness-110"
-                  } ${r.is_active ? "" : "border-dashed opacity-45"}`}
+                  className={`group absolute overflow-hidden rounded-[var(--radius-chip)] border-l-2 px-2 py-1 text-[12px] leading-4 text-ink transition-colors ${
+                    dragging ? "z-20 shadow-[var(--shadow-pop)]" : "z-10 cursor-grab hover:bg-surface-hover"
+                  } ${r.is_active ? "" : "border border-dashed border-hairline opacity-45"}`}
                   style={{
                     top: y(s) + 1,
                     height: h,
                     left: `calc(${LABEL_W}px + ${w} * ${col} + ${w} * ${lane / lanes} + 2px)`,
                     width: `calc(${w} / ${lanes} - 4px)`,
-                    background: `color-mix(in srgb, ${color} 22%, var(--color-paper))`,
-                    borderColor: `color-mix(in srgb, ${color} 55%, transparent)`,
+                    backgroundColor: `color-mix(in srgb, ${color} 12%, var(--color-surface))`,
+                    borderLeftColor: color,
                   }}
                 >
                   <span className="block truncate font-medium">{r.title}</span>
                   {h >= 30 && (
-                    <span className="tabular block truncate text-[11px] text-slate">
+                    <span className="tabular block truncate text-[11px] leading-4 text-slate-soft">
                       {label(s)}–{label(e)}
                     </span>
                   )}
                   <span
                     onPointerDown={(ev) => onBlockDown(ev, r, col, true)}
-                    className="absolute inset-x-0 bottom-0 h-3 cursor-ns-resize opacity-0 group-hover:opacity-100"
-                    style={{ background: `linear-gradient(transparent, color-mix(in srgb, ${color} 60%, transparent))` }}
+                    className="absolute inset-x-0 bottom-0 flex h-3 cursor-ns-resize items-end justify-center pb-0.5 opacity-0 transition-opacity group-hover:opacity-100"
                     aria-hidden="true"
                     title="Tarik untuk mengubah durasi"
-                  />
+                  >
+                    <span className="h-[2px] w-6 rounded-full bg-slate-soft/70" />
+                  </span>
                 </div>
               );
             })}
@@ -291,7 +292,7 @@ export function WeekTimetable({
               </div>
             )}
             {drag && drag.mode !== "create" && (
-              <div className="tabular pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-3 py-1.5 text-[13px] shadow-[var(--shadow-pop)]">
+              <div className="tabular pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-3 py-2 text-[13px] shadow-[var(--shadow-pop)] lg:bottom-6">
                 {WEEK[drag.col].long} {label(drag.start)}–{label(drag.mode === "move" ? drag.start + drag.dur : drag.end)}
               </div>
             )}
