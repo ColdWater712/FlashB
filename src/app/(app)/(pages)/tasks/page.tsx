@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadProfile } from "@/lib/data";
+import { loadCategories, loadProfile } from "@/lib/data";
 import { requestNow } from "@/lib/request-time";
 import { getUser } from "@/lib/supabase/server";
 import { localDate } from "@/lib/time";
@@ -14,9 +14,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const profile = await loadProfile(supabase, user.id);
   const now = await requestNow();
-  const [{ data: tasks }, { data: blocks }] = await Promise.all([
+  const [{ data: tasks }, { data: blocks }, cats] = await Promise.all([
     supabase.from("tasks").select("*").order("deadline"),
     supabase.from("schedule_blocks").select("task_id,end_time").eq("block_type", "TASK").eq("status", "SCHEDULED").gte("end_time", new Date(now).toISOString()),
+    loadCategories(supabase),
   ]);
   const scheduled = [...new Set((blocks ?? []).map((b) => b.task_id as string))];
 
@@ -24,6 +25,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <TasksClient
       tasks={(tasks ?? []) as Task[]}
       scheduledIds={scheduled}
+      categories={cats.categories}
       tz={profile.timezone}
       today={localDate(now, profile.timezone)}
       now={now}

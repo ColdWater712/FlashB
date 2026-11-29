@@ -10,17 +10,29 @@ const taskSchema = z.object({
   deadline: z.string().datetime({ offset: true, message: "Deadline tidak valid." }),
   is_splittable: z.boolean().default(false),
   min_chunk_minutes: z.number().int().min(5).max(240).default(30),
+  category_id: z.string().uuid().nullable().optional(),
 });
 
 export async function POST(request: Request) {
   const g = await guard(request, taskSchema);
   if ("response" in g) return g.response;
   if (Date.parse(g.body.deadline) <= Date.now()) return fail(400, "Deadline harus di masa depan.");
-  const { data, error } = await g.supabase
-    .from("tasks")
-    .insert({ ...g.body, user_id: g.user.id, remaining_minutes: g.body.target_duration_minutes })
-    .select("*")
-    .single();
+  const { category_id, ...rest } = g.body;
+  const row = {
+    ...rest,
+    user_id: g.user.id,
+    remaining_minutes: g.body.target_duration_minutes,
+    ...(category_id !== undefined ? { category_id } : {}),
+  };
+  let { data, error } = await g.supabase.from("tasks").insert(row).select("*").single();
+  // Fallback bila migrasi 0006_task_categories.sql belum dijalankan di Supabase.
+  if (error && category_id !== undefined && error.message.includes("category_id")) {
+    ({ data, error } = await g.supabase
+      .from("tasks")
+      .insert({ ...rest, user_id: g.user.id, remaining_minutes: g.body.target_duration_minutes })
+      .select("*")
+      .single());
+  }
   if (error) return fail(500, "Tugas gagal disimpan.");
   return NextResponse.json({ task: data }, { status: 201 });
 }

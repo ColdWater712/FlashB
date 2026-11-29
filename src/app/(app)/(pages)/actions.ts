@@ -128,6 +128,7 @@ const taskEdit = z.object({
   deadline: z.string().datetime({ offset: true }),
   is_splittable: z.boolean(),
   min_chunk_minutes: z.number().int().min(5).max(240),
+  category_id: z.string().uuid().nullable().optional(),
 });
 
 export async function updateTask(input: z.input<typeof taskEdit>): Promise<ActionResult> {

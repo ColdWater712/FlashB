@@ -61,6 +61,7 @@ export function Dashboard({
   const [selected, setSelected] = useState<{ item: GridItem; rect: DOMRect } | null>(null);
   const [changesOpen, setChangesOpen] = useState(false);
   const [toast, setToast] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [categories, setCategories] = useState<Category[]>(data.categories);
 
   // "Jadwalkan semua" dari halaman Tugas membuka pratinjau penyusunan otomatis.
   const autoRan = useRef(false);
@@ -103,7 +104,7 @@ export function Dashboard({
     return new Set([...log.changes_diff.before.map((b) => b.id), ...log.changes_diff.createdBlockIds]);
   }, [data.latestLog, now]);
 
-  const catById = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
+  const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const items = useMemo<GridItem[]>(() => {
     const list: GridItem[] = data.fixed.map((f) => ({
@@ -129,7 +130,20 @@ export function Dashboard({
       if (hidden.has(b.id)) continue;
       const tone =
         b.block_type === "SUDDEN" ? "sudden" : b.status === "DONE" ? "done" : recentIds.has(b.id) ? "moved" : "task";
-      list.push({ key: b.id, blockId: b.id, title: b.title, start: i.start, end: i.end, tone, locked: b.is_locked && b.block_type === "TASK", tag: b.block_type === "SUDDEN" ? "Mendadak" : undefined });
+      const taskCat = b.task_id ? tasksById.get(b.task_id)?.category_id : null;
+      const cat = taskCat ? catById.get(taskCat) : undefined;
+      list.push({
+        key: b.id,
+        blockId: b.id,
+        title: b.title,
+        start: i.start,
+        end: i.end,
+        tone,
+        locked: b.is_locked && b.block_type === "TASK",
+        tag: b.block_type === "SUDDEN" ? "Mendadak" : undefined,
+        color: cat?.color,
+        category: cat?.name,
+      });
     }
     if (suddenPreview) {
       const ev = suddenPreview.event;
@@ -148,7 +162,7 @@ export function Dashboard({
       );
     }
     return list;
-  }, [data.fixed, data.skipped, data.blocks, suddenPreview, genPreview, recentIds, catById]);
+  }, [data.fixed, data.skipped, data.blocks, suddenPreview, genPreview, recentIds, catById, tasksById]);
 
   const freeByDate = useMemo(() => {
     const busy = [
@@ -242,13 +256,18 @@ export function Dashboard({
         <ul className="space-y-2">
           {targets.map((t) => {
             const risk = t.status === "DEADLINE_AT_RISK" && !scheduledTaskIds.has(t.id);
+            const cat = t.category_id ? catById.get(t.category_id) : undefined;
             return (
               <li key={t.id} className="rounded-[var(--radius-control)] border border-hairline bg-surface px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[13px] font-medium leading-5 text-ink">{t.title}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium leading-5 text-ink">
+                    {cat && <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: cat.color }} title={cat.name} aria-hidden="true" />}
+                    <span className="truncate">{t.title}</span>
+                  </span>
                   <PriorityDot priority={t.priority} />
                 </div>
                 <div className="tabular mt-0.5 text-[12px] leading-4 text-slate-soft">
+                  {cat ? `${cat.name} · ` : ""}
                   {PRIORITY_LABEL[t.priority]} · {fmtDuration(t.remaining_minutes)} · DL {fmtStamp(Date.parse(t.deadline), tz)}
                 </div>
                 <div className={`mt-1 flex items-center gap-1 text-[12px] font-medium leading-4 ${risk ? "text-red-deep" : scheduledTaskIds.has(t.id) ? "text-green" : "text-slate"}`}>
@@ -401,6 +420,8 @@ export function Dashboard({
         submit={api.addTask}
         tz={tz}
         today={today}
+        categories={categories}
+        onCategoryCreated={(c) => setCategories((cs) => [...cs, c])}
       />
 
       <SuddenPanel

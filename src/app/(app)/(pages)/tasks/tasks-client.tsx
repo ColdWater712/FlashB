@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { CategoryDot } from "@/components/category-picker";
 import { httpApi } from "@/components/dashboard/api";
 import { TaskModal } from "@/components/dashboard/task-modal";
 import { IconAlert, IconCheck, IconPlus, IconWand, IconX } from "@/components/icons";
@@ -10,7 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button, Toast } from "@/components/ui";
 import { urgency } from "@/lib/engine/core";
 import { fmtDuration, fmtStamp } from "@/lib/time";
-import { PRIORITY_LABEL, PRIORITY_VALUE, type Task } from "@/lib/types";
+import { PRIORITY_LABEL, PRIORITY_VALUE, type Category, type Task } from "@/lib/types";
 import { deleteTask, setTaskDone, updateTask } from "../actions";
 
 const FILTERS = [
@@ -28,6 +29,7 @@ const SORTS = [
 export function TasksClient({
   tasks,
   scheduledIds,
+  categories: initialCategories,
   tz,
   today,
   now,
@@ -36,6 +38,7 @@ export function TasksClient({
 }: {
   tasks: Task[];
   scheduledIds: string[];
+  categories: Category[];
   tz: string;
   today: string;
   now: number;
@@ -45,6 +48,8 @@ export function TasksClient({
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = useTransition();
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const [modal, setModal] = useState<Task | "new" | null>(null);
   const [toast, setToast] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const scheduled = useMemo(() => new Set(scheduledIds), [scheduledIds]);
@@ -156,6 +161,7 @@ export function TasksClient({
                   {rows.map((t) => {
                     const s = state(t);
                     const isDone = s === "done";
+                    const cat = t.category_id ? catById.get(t.category_id) : undefined;
                     return (
                       <tr key={t.id} className={`group hover:bg-surface/60 ${isDone ? "text-faint" : ""}`}>
                         <td className="px-3 py-2.5">
@@ -168,8 +174,12 @@ export function TasksClient({
                           />
                         </td>
                         <td className="px-2 py-2.5">
-                          <span className={`font-medium ${isDone ? "line-through" : "text-ink"}`}>{t.title}</span>
-                          {t.is_splittable && <span className="ml-1.5 text-[12px] text-slate-soft">boleh dipecah</span>}
+                          <span className="inline-flex items-center gap-1.5">
+                            {cat && <CategoryDot color={cat.color} />}
+                            <span className={`font-medium ${isDone ? "line-through" : "text-ink"}`}>{t.title}</span>
+                          </span>
+                          {cat && <span className="ml-1.5 text-[12px] text-slate-soft">{cat.name}</span>}
+                          {t.is_splittable && <span className="ml-1.5 text-[12px] text-slate-soft">· boleh dipecah</span>}
                           <span className="tabular block text-[12px] text-slate-soft md:hidden">
                             {PRIORITY_LABEL[t.priority]} · {fmtDuration(t.remaining_minutes)}
                           </span>
@@ -215,6 +225,8 @@ export function TasksClient({
         onClose={() => setModal(null)}
         tz={tz}
         today={today}
+        categories={categories}
+        onCategoryCreated={(c) => setCategories((cs) => [...cs, c])}
         submit={async (payload) => {
           if (modal === "new" || modal === null) {
             const r = await httpApi.addTask(payload);

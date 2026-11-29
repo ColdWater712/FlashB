@@ -17,6 +17,7 @@ export interface TaskPayload {
   deadline: string;
   is_splittable: boolean;
   min_chunk_minutes: number;
+  category_id?: string | null;
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };

@@ -59,6 +59,8 @@ export interface Task {
   is_splittable: boolean;
   min_chunk_minutes: number;
   status: "PENDING" | "SCHEDULED" | "DONE" | "DEADLINE_AT_RISK";
+  /** Kategori tugas (null = tanpa kategori; juga null bila migrasi 0006 belum dijalankan). */
+  category_id?: string | null;
 }
 
 export interface SuddenEvent {

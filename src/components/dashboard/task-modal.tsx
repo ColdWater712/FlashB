@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { addDays, fmtTime, localDate, zonedToUtc, parseHM } from "@/lib/time";
-import { PRIORITY_LABEL, type Priority, type Task } from "@/lib/types";
+import { PRIORITY_LABEL, type Category, type Priority, type Task } from "@/lib/types";
+import { CategoryPicker } from "../category-picker";
 import { Button, Field, inputClass, Modal, Notice } from "../ui";
 import type { Result, TaskPayload } from "./api";
 
@@ -17,6 +18,8 @@ export function TaskModal({
   tz,
   today,
   initial,
+  categories,
+  onCategoryCreated,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,10 +28,24 @@ export function TaskModal({
   tz: string;
   today: string;
   initial?: Task | null;
+  categories?: Category[] | null;
+  onCategoryCreated?: (c: Category) => void;
 }) {
   return (
     <Modal open={open} onClose={onClose} title={initial ? "Ubah tugas" : "Tambah tugas"}>
-      {open && <TaskForm key={initial?.id ?? "new"} onClose={onClose} onSaved={onSaved} submit={submit} tz={tz} today={today} initial={initial ?? null} />}
+      {open && (
+        <TaskForm
+          key={initial?.id ?? "new"}
+          onClose={onClose}
+          onSaved={onSaved}
+          submit={submit}
+          tz={tz}
+          today={today}
+          initial={initial ?? null}
+          categories={categories ?? null}
+          onCategoryCreated={onCategoryCreated}
+        />
+      )}
     </Modal>
   );
 }
@@ -40,6 +57,8 @@ function TaskForm({
   tz,
   today,
   initial,
+  categories,
+  onCategoryCreated,
 }: {
   onClose: () => void;
   onSaved: (title: string) => void;
@@ -47,10 +66,13 @@ function TaskForm({
   tz: string;
   today: string;
   initial: Task | null;
+  categories: Category[] | null;
+  onCategoryCreated?: (c: Category) => void;
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [splittable, setSplittable] = useState(initial?.is_splittable ?? false);
+  const [categoryId, setCategoryId] = useState<string | null>(initial?.category_id ?? null);
   const dl = initial ? Date.parse(initial.deadline) : null;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -75,6 +97,7 @@ function TaskForm({
       deadline: new Date(deadline).toISOString(),
       is_splittable: splittable,
       min_chunk_minutes: Number(f.get("chunk") || 30),
+      ...(categories ? { category_id: categoryId } : {}),
     });
     setSaving(false);
     if (!res.ok) return setError(res.error);
@@ -87,6 +110,14 @@ function TaskForm({
         <Field label="Judul">
           <input name="title" required autoFocus maxLength={120} defaultValue={initial?.title} className={inputClass} placeholder="mis. Laporan Akhir Basis Data" />
         </Field>
+        {categories && (
+          <CategoryPicker
+            categories={categories}
+            value={categoryId}
+            onChange={setCategoryId}
+            onCreated={(c) => onCategoryCreated?.(c)}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Durasi (jam)">
             <input name="hours" type="number" min={0} max={24} defaultValue={initial ? Math.floor(initial.target_duration_minutes / 60) : 1} className={`${inputClass} tabular`} />
