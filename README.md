@@ -2,6 +2,8 @@
 
 Asisten penjadwalan adaptif 1–7 hari (DPPL: Sistem Asisten Pribadi Penjadwalan Adaptif Berbasis AI). Mesin deterministik menghitung slot kosong, menjaga tanpa bentrok dan tanpa melewati deadline; AI gratis (Gemini → Groq) hanya memparse teks bebas dan menulis penjelasan.
 
+Dokumentasi lengkap (perjalanan rancangan, arsitektur, model data, cara kerja mesin dan AI, fitur, API, setup, dan yang belum dibangun): **[docs/DOKUMENTASI.md](docs/DOKUMENTASI.md)**.
+
 ## Menjalankan
 
 1. `npm install`
