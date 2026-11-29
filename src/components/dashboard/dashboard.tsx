@@ -8,7 +8,7 @@ import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc } from "@/lib/time";
 import { PRIORITY_LABEL, type Category, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
 import { AppShell, MobileMenuButton } from "../app-shell";
-import { IconAlert, IconBolt, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
+import { IconAlert, IconBolt, IconCalendar, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
 import { Button, Drawer, Modal, Notice } from "../ui";
 import { httpApi, type DashboardApi } from "./api";
 import { SuddenPanel } from "./sudden-panel";
@@ -112,7 +112,7 @@ export function Dashboard({
       category: f.categoryId ? catById.get(f.categoryId)?.name : undefined,
     }));
     for (const f of data.skipped) {
-      list.push({ key: `sk-${f.fixedId}-${f.date}`, title: f.title, start: f.start, end: f.end, tone: "skipped", tag: "libur sekali", fixedId: f.fixedId, date: f.date });
+      list.push({ key: `sk-${f.fixedId}-${f.date}`, title: f.title, start: f.start, end: f.end, tone: "skipped", tag: "nonaktif", fixedId: f.fixedId, date: f.date });
     }
     const hidden = new Set<string>();
     if (suddenPreview) for (const m of [...suddenPreview.moves, ...suddenPreview.atRisk]) hidden.add(m.blockId);
@@ -550,18 +550,26 @@ function BlockPopover({
             </p>
             <div className="mt-3 grid gap-1">
               <PopAction onClick={() => onFixed("skip")} icon={<IconCalendarOff size={15} />}>
-                Kosongkan sekali (tanggal ini saja)
+                Nonaktifkan tanggal ini
               </PopAction>
+              {item.fixedId && (
+                <Link href={`/routines/${item.fixedId}/nonaktif`} className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-[13.5px] text-ink hover:bg-surface-hover">
+                  <span className="text-slate">
+                    <IconCalendar size={15} />
+                  </span>
+                  Pilih tanggal lain di kalender
+                </Link>
+              )}
             </div>
-            <p className="mt-1 px-2 text-[12px] text-slate-soft">Mis. kelas dibatalkan. Minggu berikutnya tetap seperti biasa.</p>
+            <p className="mt-1 px-2 text-[12px] text-slate-soft">Mis. kelas dibatalkan. Minggu-minggu lainnya tetap berjalan.</p>
           </>
         )}
         {item.tone === "skipped" && (
           <>
-            <p className="mt-2 text-[13px] text-slate-soft">Jadwal tetap ini diliburkan untuk tanggal ini saja. Slotnya bisa dipakai untuk tugas.</p>
+            <p className="mt-2 text-[13px] text-slate-soft">Jadwal tetap ini nonaktif untuk tanggal ini saja. Slotnya bisa dipakai untuk tugas.</p>
             <div className="mt-3 grid gap-1">
               <PopAction onClick={() => onFixed("restore")} icon={<IconUndo size={15} />}>
-                Kembalikan jadwal tetap
+                Aktifkan lagi
               </PopAction>
             </div>
           </>

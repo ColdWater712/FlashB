@@ -237,7 +237,7 @@ export async function resetWeek(): Promise<ActionResult> {
 
 const skipSchema = z.object({ fixedId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid.") });
 
-const MISSING_TABLE = "Fitur libur sekali belum aktif: jalankan supabase/migrations/0003_fixed_exceptions.sql di Supabase SQL Editor.";
+const MISSING_TABLE = "Fitur tanggal nonaktif belum siap: jalankan supabase/migrations/0003_fixed_exceptions.sql di Supabase SQL Editor.";
 
 /** Kosongkan satu kemunculan jadwal tetap pada tanggal tertentu saja. Minggu berikutnya tetap seperti biasa. */
 export async function skipOccurrence(input: { fixedId: string; date: string }): Promise<ActionResult> {
@@ -251,8 +251,8 @@ export async function skipOccurrence(input: { fixedId: string; date: string }): 
     const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
     if (f.is_recurring ? f.day_of_week !== dow : f.specific_date !== date) throw new Error(`"${f.title}" tidak berlangsung pada tanggal itu.`);
     const { error } = await supabase.from("fixed_schedule_exceptions").upsert({ user_id: user.id, fixed_schedule_id: fixedId, date }, { onConflict: "fixed_schedule_id,date" });
-    if (error) throw new Error(/fixed_schedule_exceptions|schema cache|does not exist/i.test(error.message) ? MISSING_TABLE : "Gagal mengosongkan jadwal.");
-    return done(["/routines", "/dashboard"], `"${f.title}" dikosongkan untuk ${date.slice(8, 10)}/${date.slice(5, 7)} saja. Minggu berikutnya tetap seperti biasa.`);
+    if (error) throw new Error(/fixed_schedule_exceptions|schema cache|does not exist/i.test(error.message) ? MISSING_TABLE : "Gagal menonaktifkan tanggal ini.");
+    return done(["/routines", "/dashboard"], `"${f.title}" nonaktif untuk ${date.slice(8, 10)}/${date.slice(5, 7)}. Minggu-minggu lainnya tetap berjalan.`);
   } catch (e) {
     return err(e);
   }
@@ -265,8 +265,8 @@ export async function restoreOccurrence(input: { fixedId: string; date: string }
   try {
     const { supabase } = await session();
     const { error } = await supabase.from("fixed_schedule_exceptions").delete().eq("fixed_schedule_id", parsed.data.fixedId).eq("date", parsed.data.date);
-    if (error) throw new Error(/fixed_schedule_exceptions|schema cache|does not exist/i.test(error.message) ? MISSING_TABLE : "Gagal mengembalikan jadwal.");
-    return done(["/routines", "/dashboard"], "Jadwal tetap pada tanggal itu dikembalikan.");
+    if (error) throw new Error(/fixed_schedule_exceptions|schema cache|does not exist/i.test(error.message) ? MISSING_TABLE : "Gagal mengaktifkan lagi.");
+    return done(["/routines", "/dashboard"], "Jadwal tetap pada tanggal itu aktif lagi.");
   } catch (e) {
     return err(e);
   }

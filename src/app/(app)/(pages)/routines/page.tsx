@@ -41,7 +41,7 @@ export default async function RoutinesPage() {
 
   return (
     <>
-      <PageHeader title="Jadwal Tetap" description="Kuliah, kerja, ibadah: tidak pernah digeser otomatis. Atur juga jam tidur, jam fokus, dan libur sekali." />
+      <PageHeader title="Jadwal Tetap" description="Kuliah, kerja, ibadah: tidak pernah digeser otomatis. Atur juga jam tidur, jam fokus, dan tanggal nonaktif." />
       <RoutinesClient
         routines={(fixed ?? []) as FixedSchedule[]}
         rhythm={{ wake_time: profile.wake_time, sleep_time: profile.sleep_time, peak_focus_period: profile.peak_focus_period }}

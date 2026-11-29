@@ -92,11 +92,11 @@ export function PreviewClient() {
     },
     async skipFixed(fixedId, date) {
       setSkips((xs) => [...xs, { fixed_schedule_id: fixedId, date }]);
-      return { ok: true, data: `Dikosongkan untuk ${date.slice(8, 10)}/${date.slice(5, 7)} saja. Minggu berikutnya tetap seperti biasa.` };
+      return { ok: true, data: `Nonaktif untuk ${date.slice(8, 10)}/${date.slice(5, 7)}. Minggu-minggu lainnya tetap berjalan.` };
     },
     async restoreFixed(fixedId, date) {
       setSkips((xs) => xs.filter((x) => !(x.fixed_schedule_id === fixedId && x.date === date)));
-      return { ok: true, data: "Jadwal tetap pada tanggal itu dikembalikan." };
+      return { ok: true, data: "Jadwal tetap pada tanggal itu aktif lagi." };
     },
   };
 

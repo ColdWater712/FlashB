@@ -10,7 +10,7 @@ Asisten penjadwalan adaptif 1–7 hari (DPPL: Sistem Asisten Pribadi Penjadwalan
 4. Di Supabase → Authentication → URL Configuration, tambahkan `http://localhost:3000/auth/callback` ke Redirect URLs (untuk tautan konfirmasi email).
 5. `npm run dev`, buka http://localhost:3000.
 
-Tanpa Supabase pun UI bisa dicoba di http://localhost:3000/dev-preview, /dev-preview/onboarding, dan /dev-preview/routines (data contoh, hanya mode dev).
+Tanpa Supabase pun UI bisa dicoba di http://localhost:3000/dev-preview, /dev-preview/onboarding, /dev-preview/routines, dan /dev-preview/nonaktif (data contoh, hanya mode dev).
 
 ## Struktur
 
@@ -22,7 +22,7 @@ Tanpa Supabase pun UI bisa dicoba di http://localhost:3000/dev-preview, /dev-pre
 
 ## Status
 
-Sudah: login/daftar (Supabase Auth) dengan video latar dan demo interaktif, tema gelap, dashboard timeline 1/7 hari, tambah/ubah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas via Groq, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo; halaman Jadwal Tetap (rutin mingguan/tanggal tertentu, jam tidur & fokus, peringatan bentrok, libur sekali: kosongkan satu tanggal saja lalu minggu berikutnya kembali normal, juga dari popover blok di Dashboard; kategori bawaan Kuliah/Kerja/Ibadah/Olahraga/Pribadi plus kategori buatan sendiri dengan warna, tampil sebagai titik di kalender), Tugas (filter, sortir, ubah, selesai, hapus), Riwayat (detail perubahan, pulihkan, filter tanggal), Pengaturan (profil, zona waktu, jeda istirahat, mode AI, tes koneksi AI, reset minggu ini); Onboarding 3 langkah untuk pengguna baru (jam tidur & fokus, rutinitas, 1–3 tugas pertama, lalu jadwal 7 hari langsung disusun).
+Sudah: login/daftar (Supabase Auth) dengan video latar dan demo interaktif, tema gelap, dashboard timeline 1/7 hari, tambah/ubah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas via Groq, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo; halaman Jadwal Tetap (rutin mingguan/tanggal tertentu, jam tidur & fokus, peringatan bentrok, timetable seret-untuk-buat/pindah/ubah durasi; sub-halaman nonaktifkan tanggal (pilihan tercepat minggu ini/minggu depan + kalender yang hanya bisa memilih hari jadwal itu), juga dari popover blok di Dashboard; kategori bawaan Kuliah/Kerja/Ibadah/Olahraga/Pribadi plus kategori buatan sendiri dengan warna, tampil sebagai titik di kalender), Tugas (filter, sortir, ubah, selesai, hapus), Riwayat (detail perubahan, pulihkan, filter tanggal), Pengaturan (profil, zona waktu, jeda istirahat, mode AI, tes koneksi AI, reset minggu ini); Onboarding 3 langkah untuk pengguna baru (jam tidur & fokus, rutinitas, 1–3 tugas pertama, lalu jadwal 7 hari langsung disusun).
 
 Belum: "Minta opsi lain dari AI"; edit jam blok manual (seret/geser).
 

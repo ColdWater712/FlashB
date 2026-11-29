@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { IconAlert, IconCalendarOff, IconPlus, IconUndo } from "@/components/icons";
+import { IconAlert, IconArrowRight, IconCalendarOff, IconPlus, IconUndo } from "@/components/icons";
 import { CategoryDot, CategoryManager, CategoryPicker } from "@/components/category-picker";
 import { Button, Field, inputClass, Modal, Notice, Toast } from "@/components/ui";
-import { addDays, dayOfWeek, fmtDayLong, hm, parseHM } from "@/lib/time";
+import { fmtDayLong, hm, parseHM } from "@/lib/time";
 import type { Category, FixedSchedule, FixedSkip, Profile } from "@/lib/types";
 import { WeekTimetable, type Draft } from "./week-timetable";
-import { deleteRoutine, restoreOccurrence, saveRhythm, saveRoutine, skipOccurrence, toggleRoutine, type ActionResult } from "../actions";
+import { deleteRoutine, restoreOccurrence, saveRhythm, saveRoutine, toggleRoutine, type ActionResult } from "../actions";
 
 const DAYS = [
   { d: 1, short: "Sen", long: "Senin" },
@@ -27,17 +27,6 @@ const FOCUS: { v: Profile["peak_focus_period"]; label: string; hint: string }[] 
 ];
 
 type Rhythm = Pick<Profile, "wake_time" | "sleep_time" | "peak_focus_period">;
-
-/** Tanggal kemunculan berikutnya (mulai hari ini) dari sebuah jadwal tetap. */
-function nextDates(r: FixedSchedule, today: string, count: number) {
-  if (!r.is_recurring) return r.specific_date && r.specific_date >= today ? [r.specific_date] : [];
-  const out: string[] = [];
-  for (let i = 0; out.length < count && i < 7 * count + 7; i++) {
-    const d = addDays(today, i);
-    if (dayOfWeek(d) === r.day_of_week) out.push(d);
-  }
-  return out;
-}
 
 export function RoutinesClient({
   routines,
@@ -156,14 +145,14 @@ export function RoutinesClient({
           ) : (
             <div className="flex flex-wrap gap-2">
               {dated.map((r) => (
-                <RoutineChip key={r.id} r={r} category={r.category_id ? catById.get(r.category_id) : undefined} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} showDate />
+                <RoutineChip key={r.id} r={r} category={r.category_id ? catById.get(r.category_id) : undefined} onEdit={() => setEditing(r)} showDate />
               ))}
             </div>
           )}
-          <h2 className="pt-2 text-[15px] font-semibold">Libur sekali yang akan datang</h2>
+          <h2 className="pt-2 text-[15px] font-semibold">Tanggal nonaktif yang akan datang</h2>
           {upcomingSkips.length === 0 ? (
             <p className="text-[13.5px] text-slate-soft">
-              Tidak ada. Bila suatu jadwal tetap kosong sekali saja (mis. kelas dibatalkan), buka jadwalnya lalu pilih tanggalnya, atau klik bloknya di Dashboard → Kosongkan sekali. Minggu-minggu berikutnya tetap seperti biasa.
+              Tidak ada. Bila suatu jadwal tetap tidak berlangsung pada tanggal tertentu (mis. kelas dibatalkan), klik bloknya lalu pilih Nonaktifkan tanggal tertentu. Minggu-minggu lainnya tetap berjalan.
             </p>
           ) : (
             <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-card)] border border-hairline">
@@ -179,7 +168,7 @@ export function RoutinesClient({
                     </span>
                   </span>
                   <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => restoreOccurrence({ fixedId: skip.fixed_schedule_id, date: skip.date }))}>
-                    <IconUndo size={14} /> Kembalikan
+                    <IconUndo size={14} /> Aktifkan lagi
                   </Button>
                 </li>
               ))}
@@ -237,19 +226,15 @@ function RoutineChip({
   r,
   category,
   onEdit,
-  onToggle,
-  disabled,
   showDate,
 }: {
   r: FixedSchedule;
   category?: Category;
   onEdit: () => void;
-  onToggle: (v: boolean) => void;
-  disabled: boolean;
   showDate?: boolean;
 }) {
   return (
-    <span className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-fixed py-1.5 pl-3 pr-1.5 text-[13px] ${r.is_active ? "" : "opacity-50"}`}>
+    <span className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-fixed px-3 py-1.5 text-[13px] ${r.is_active ? "" : "opacity-50"}`}>
       <button onClick={onEdit} className="flex items-center gap-1.5 text-left hover:underline" title={category ? `Ubah · ${category.name}` : "Ubah"}>
         {category && <CategoryDot color={category.color} />}
         <span className="font-medium text-ink">{r.title}</span>
@@ -258,24 +243,7 @@ function RoutineChip({
           {r.start_time}–{r.end_time}
         </span>
       </button>
-      <Switch checked={r.is_active} onChange={onToggle} disabled={disabled} label={`${r.is_active ? "Nonaktifkan" : "Aktifkan"} ${r.title}`} />
     </span>
-  );
-}
-
-function Switch({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      title={checked ? "Aktif" : "Nonaktif sementara"}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-5 w-8 shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-blue" : "bg-hairline"}`}
-    >
-      <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-transform ${checked ? "translate-x-3.5" : "translate-x-0.5"}`} />
-    </button>
   );
 }
 
@@ -302,7 +270,7 @@ function RoutineForm({
   onCategoryCreated: (c: Category) => void;
 }) {
   const [categoryId, setCategoryId] = useState<string | null>(routine?.category_id ?? null);
-  const skipped = new Set(skips.filter((x) => x.fixed_schedule_id === routine?.id).map((x) => x.date));
+  const upcomingOff = skips.filter((x) => x.fixed_schedule_id === routine?.id && x.date >= today).length;
   const [kind, setKind] = useState<"weekly" | "date">(routine && !routine.is_recurring ? "date" : "weekly");
   const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : (draft?.days ?? [1, 2, 3, 4, 5]));
   const [error, setError] = useState("");
@@ -394,46 +362,30 @@ function RoutineForm({
             <input name="end" type="time" step={300} defaultValue={routine?.end_time ?? draft?.end ?? "10:00"} className={`${inputClass} tabular`} />
           </Field>
         </div>
-        {routine && (
-          <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-hairline px-3 py-2.5 text-[13.5px]">
-            <span>
-              <span className="font-medium">Aktif</span>
-              <span className="block text-[12.5px] text-slate-soft">Nonaktifkan sementara, mis. saat libur semester, tanpa menghapus.</span>
+        {routine && !routine.is_active && (
+          <Notice tone="warn">
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              Jadwal ini sedang nonaktif untuk semua minggu.
+              <Button type="button" size="sm" onClick={() => onToggleActive(routine, true)}>
+                Aktifkan lagi
+              </Button>
             </span>
-            <Switch checked={routine.is_active} onChange={(v) => onToggleActive(routine, v)} label={routine.is_active ? "Nonaktifkan" : "Aktifkan"} />
-          </label>
+          </Notice>
         )}
-        {routine && routine.is_active && nextDates(routine, today, 4).length > 0 && (
-          <fieldset className="rounded-[var(--radius-control)] border border-hairline px-3 py-3">
-            <legend className="px-1 text-[13px] font-medium">Kosongkan sekali</legend>
-            <p className="text-[12.5px] text-slate-soft">Pilih tanggal yang libur. Hanya tanggal itu yang kosong; minggu berikutnya tetap seperti biasa.</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {nextDates(routine, today, 4).map((d) => {
-                const off = skipped.has(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={off}
-                    disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        const r = off ? await restoreOccurrence({ fixedId: routine.id, date: d }) : await skipOccurrence({ fixedId: routine.id, date: d });
-                        if (!r.ok) setError(r.error);
-                        else onDone(r);
-                      })
-                    }
-                    className={`tabular h-8 rounded-[var(--radius-control)] border px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-50 ${
-                      off ? "border-dashed border-amber-line bg-amber-tint text-amber-ink line-through" : "border-hairline text-slate hover:text-ink"
-                    }`}
-                    title={off ? "Libur sekali. Klik untuk mengembalikan." : "Klik untuk mengosongkan tanggal ini saja."}
-                  >
-                    {fmtDayLong(d)}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+        {routine && routine.is_active && (
+          <Link
+            href={`/routines/${routine.id}/nonaktif`}
+            className="flex items-center gap-3 rounded-[var(--radius-control)] border border-hairline px-3 py-2.5 text-[13.5px] transition-colors hover:bg-surface-hover"
+          >
+            <IconCalendarOff size={16} className="shrink-0 text-slate-soft" />
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">Nonaktifkan tanggal tertentu</span>
+              <span className="block text-[12.5px] text-slate-soft">
+                {upcomingOff > 0 ? `${upcomingOff} tanggal sudah nonaktif. ` : ""}Pilih di kalender; minggu lain tetap berjalan.
+              </span>
+            </span>
+            <IconArrowRight size={15} className="shrink-0 text-slate-soft" />
+          </Link>
         )}
         {error && <Notice tone="error">{error}</Notice>}
       </div>
