@@ -13,7 +13,7 @@ export default function LoginPage({
   searchParams: Promise<{ mode?: string; next?: string; error?: string }>;
 }) {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <main className="grid min-h-dvh lg:grid-cols-2">
       <section className="flex flex-col px-6 py-8 sm:px-12 lg:min-h-dvh">
         <div className="flex items-center gap-2 text-[16px] font-semibold leading-none text-ink">
           <Logo size={22} />

@@ -1,84 +1,40 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
 /**
  * Sisi kanan halaman masuk: suasana malam (video Mixkit, lihat public/media/SOURCES.md)
  * dengan potongan time-grid kalender FlashB nyata yang muncul dari tepi bawah.
  */
 export function LoginShowcase() {
-  const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      if (mq.matches) {
-        video.current?.pause();
-        setPlaying(false);
-      }
-    };
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  function toggleVideo() {
-    const v = video.current;
-    if (!v) return;
-    if (v.paused) {
-      v.play();
-      setPlaying(true);
-    } else {
-      v.pause();
-      setPlaying(false);
-    }
-  }
-
   return (
     <aside
       aria-label="Pratinjau kalender FlashB"
-      className="relative isolate flex min-h-[480px] flex-col justify-between overflow-hidden border-t border-hairline bg-mist px-6 pt-8 sm:px-10 sm:pt-10 lg:sticky lg:top-0 lg:h-dvh lg:border-l lg:border-t-0 lg:px-12 lg:pt-12"
+      className="relative isolate flex min-h-[520px] flex-col justify-center overflow-hidden border-t border-hairline bg-mist px-6 py-10 sm:px-10 sm:py-12 lg:sticky lg:top-0 lg:h-dvh lg:border-l lg:border-t-0 lg:px-12"
     >
       <video
-        ref={video}
-        className="absolute inset-0 -z-20 size-full object-cover opacity-55"
+        className="pointer-events-none absolute inset-0 -z-20 size-full object-cover opacity-55"
         src="/media/login-study-night.mp4"
         poster="/media/login-study-night.jpg"
         autoPlay
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="auto"
         aria-hidden="true"
       />
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,13,17,0.72)_0%,rgba(11,13,17,0.58)_42%,rgba(11,13,17,0.96)_88%,#0b0d11_100%)]" />
 
-      {/* Baris atas: kontrol video tenang di pojok kanan */}
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={toggleVideo}
-          className="h-7 rounded-[6px] border border-hairline bg-mist/70 px-2.5 text-[12px] text-slate-soft transition-colors hover:border-faint hover:text-ink"
-        >
-          {playing ? "Jeda latar" : "Putar latar"}
-        </button>
-      </div>
-
-      {/* Headline tenang di ruang lapang atas */}
-      <div className="my-8 max-w-[460px] lg:my-auto">
+      {/* Headline dan pratinjau kalender terpusat secara vertikal agar simetris dengan form kiri */}
+      <div className="mx-auto w-full max-w-[520px] text-center">
         <p className="text-[24px] font-medium leading-[1.2] tracking-[-0.015em] text-balance text-ink sm:text-[32px]">
           Minggu sudah tersusun, lalu ada rapat mendadak?
         </p>
-        <p className="mt-3 text-[15px] leading-6 text-slate">
+        <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-6 text-slate">
           FlashB menggeser tugas yang tertabrak ke slot kosong sebelum deadline, lengkap dengan pratinjau sebelum diterapkan.
         </p>
       </div>
 
-      {/* Potongan nyata time-grid kalender FlashB — naik dari tepi bawah panel */}
+      {/* Potongan nyata time-grid kalender FlashB */}
       <div
         aria-hidden="true"
-        className="w-full max-w-[560px] overflow-hidden rounded-t-[14px] border border-b-0 border-hairline bg-paper shadow-[var(--shadow-pop)]"
+        className="mx-auto mt-8 w-full max-w-[520px] overflow-hidden rounded-[14px] border border-hairline bg-paper shadow-[var(--shadow-pop)]"
       >
         {/* Header minggu */}
         <div className="flex items-center justify-between border-b border-hairline bg-mist px-4 py-2.5 text-[12px]">
@@ -108,7 +64,7 @@ export function LoginShowcase() {
           {/* Sumbu jam */}
           <div className="tabular relative border-r border-hairline-soft text-right text-[11px] text-faint">
             {["08:00", "09:00", "10:00", "11:00", "12:00"].map((h, i) => (
-              <span key={h} className="absolute right-2 -translate-y-1/2" style={{ top: i * 44 + 10 }}>
+              <span key={h} className="absolute right-2 -translate-y-1/2" style={{ top: i === 0 ? 10 : i * 44 }}>
                 {h}
               </span>
             ))}
