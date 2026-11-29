@@ -26,13 +26,16 @@ export async function POST(request: Request) {
   };
   let { data, error } = await g.supabase.from("tasks").insert(row).select("*").single();
   // Fallback bila migrasi 0006_task_categories.sql belum dijalankan di Supabase.
-  if (error && category_id !== undefined && error.message.includes("category_id")) {
+  if (error && category_id !== undefined && (error.code === "PGRST204" || error.code === "42703" || error.message.includes("category_id"))) {
+    if (category_id) {
+      return fail(500, "Kolom kategori tugas belum aktif di database. Jalankan migrasi 0006_task_categories.sql di Supabase SQL Editor.");
+    }
     ({ data, error } = await g.supabase
       .from("tasks")
       .insert({ ...rest, user_id: g.user.id, remaining_minutes: g.body.target_duration_minutes })
       .select("*")
       .single());
   }
-  if (error) return fail(500, "Tugas gagal disimpan.");
+  if (error) return fail(500, `Tugas gagal disimpan (${error.code ?? "err"}): ${error.message}`);
   return NextResponse.json({ task: data }, { status: 201 });
 }

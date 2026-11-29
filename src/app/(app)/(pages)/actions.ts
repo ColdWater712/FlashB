@@ -141,11 +141,19 @@ export async function updateTask(input: z.input<typeof taskEdit>): Promise<Actio
     if (!old) throw new Error("Tugas tidak ditemukan.");
     // Sisa durasi ikut bergeser sebesar perubahan target.
     const remaining = Math.max(0, old.remaining_minutes + (v.target_duration_minutes - old.target_duration_minutes));
-    const { error } = await supabase
+    const { id, category_id, ...rest } = v;
+    const baseUpdate = { ...rest, remaining_minutes: remaining, status: remaining === 0 ? "DONE" : "PENDING" };
+    let { error } = await supabase
       .from("tasks")
-      .update({ ...v, remaining_minutes: remaining, status: remaining === 0 ? "DONE" : "PENDING" })
-      .eq("id", v.id);
-    if (error) throw new Error("Tugas gagal disimpan.");
+      .update(category_id !== undefined ? { ...baseUpdate, category_id } : baseUpdate)
+      .eq("id", id);
+    if (error && category_id !== undefined && (error.code === "PGRST204" || error.code === "42703" || error.message.includes("category_id"))) {
+      if (category_id) {
+        throw new Error("Kolom kategori tugas belum aktif di database. Jalankan migrasi 0006_task_categories.sql di Supabase SQL Editor.");
+      }
+      ({ error } = await supabase.from("tasks").update(baseUpdate).eq("id", id));
+    }
+    if (error) throw new Error(`Tugas gagal disimpan (${error.code ?? "err"}): ${error.message}`);
     const changed = old.target_duration_minutes !== v.target_duration_minutes || Date.parse(old.deadline) !== Date.parse(v.deadline);
     return done(
       ["/tasks", "/dashboard"],
