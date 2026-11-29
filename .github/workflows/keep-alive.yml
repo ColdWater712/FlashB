@@ -1,0 +1,24 @@
+name: Keep FlashB Alive
+
+on:
+  schedule:
+    # Ping setiap 3 hari sekali pukul 03:00 UTC (10:00 WIB) agar Supabase free tier tidak di-pause.
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "APP_URL belum diatur di Repository Variables (Settings -> Secrets and variables -> Actions -> Variables)."
+            exit 0
+          fi
+          URL="${APP_URL%/}/api/health"
+          echo "Memanggil $URL ..."
+          curl --fail --silent --show-error --max-time 15 "$URL"
+          echo ""
