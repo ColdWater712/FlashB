@@ -29,16 +29,29 @@ const HOUR_PX = 48;
 const DAY_SHORT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 const TONE: Record<Tone, string> = {
-  fixed: "bg-fixed text-slate",
-  skipped: "border border-dashed border-hairline bg-transparent text-faint",
-  task: "bg-blue-tint text-blue-deep hover:brightness-[0.97]",
-  done: "bg-hairline-soft text-faint line-through",
-  sudden: "bg-red-tint text-red-deep",
-  moved: "bg-amber-tint text-amber-ink ring-1 ring-inset ring-amber-line",
-  ghost: "border border-dashed border-amber-line bg-paper/60 text-amber-ink",
-  risk: "border border-dashed border-red bg-paper/70 text-red-deep",
-  proposed: "border border-dashed border-blue bg-blue-wash text-blue-deep",
-  "proposed-sudden": "bg-red-tint text-red-deep ring-1 ring-inset ring-red",
+  fixed: "border-l-2 border-slate-soft/60 bg-surface text-ink hover:bg-surface-hover",
+  skipped: "border border-dashed border-hairline bg-transparent text-faint hover:border-faint",
+  task: "border-l-2 border-blue bg-blue-wash text-ink hover:bg-blue-tint",
+  done: "border-l-2 border-hairline bg-hairline-soft/70 text-faint line-through",
+  sudden: "border-l-2 border-red bg-red-tint/80 text-ink hover:bg-red-tint",
+  moved: "border-l-2 border-amber-line bg-amber-tint/85 text-ink hover:bg-amber-tint",
+  ghost: "border border-dashed border-amber-line bg-paper/70 text-amber-ink",
+  risk: "border border-dashed border-red bg-paper/80 text-red-deep",
+  proposed: "border border-dashed border-blue bg-blue-wash/80 text-blue-deep",
+  "proposed-sudden": "border-l-2 border-red bg-red-tint text-ink ring-1 ring-inset ring-red/60",
+};
+
+const TIME_TONE: Record<Tone, string> = {
+  fixed: "text-slate-soft",
+  skipped: "text-faint",
+  task: "text-blue-deep",
+  done: "text-faint",
+  sudden: "text-red-deep",
+  moved: "text-amber-ink",
+  ghost: "text-amber-ink/80",
+  risk: "text-red-deep",
+  proposed: "text-blue-deep",
+  "proposed-sudden": "text-red-deep",
 };
 
 export function WeekGrid({
@@ -116,16 +129,16 @@ export function WeekGrid({
             const free = freeByDate.get(date) ?? 0;
             const past = zonedToUtc(date, dayEndMin, tz) <= now;
             return (
-              <div key={date} className="border-l border-hairline-soft px-2 pb-2 pt-2.5 text-center">
-                <div className={`text-[12px] font-medium ${isToday ? "text-blue" : "text-slate-soft"}`}>{DAY_SHORT[dayOfWeek(date)]}</div>
+              <div key={date} className="border-l border-hairline-soft px-2 py-2 text-center">
+                <div className={`text-[12px] font-medium leading-4 ${isToday ? "text-blue" : "text-slate-soft"}`}>{DAY_SHORT[dayOfWeek(date)]}</div>
                 <div
-                  className={`tabular mx-auto mt-0.5 grid size-8 place-items-center rounded-full text-[18px] leading-none ${
-                    isToday ? "bg-blue font-semibold text-white" : "text-ink"
+                  className={`tabular mx-auto mt-1 grid size-8 place-items-center rounded-full text-[16px] leading-none ${
+                    isToday ? "bg-blue font-medium text-white" : "font-medium text-ink"
                   }`}
                 >
                   {Number(date.slice(8, 10))}
                 </div>
-                <div className={`tabular mt-1 text-[11.5px] ${!past && free < 30 ? "font-medium text-slate" : "text-slate-soft"}`}>
+                <div className={`tabular mt-1 text-[12px] leading-4 ${!past && free < 30 ? "font-medium text-slate" : "text-slate-soft"}`}>
                   {past ? "Sudah lewat" : free < 30 ? "Penuh" : `${fmtDuration(Math.floor(free / 15) * 15)} kosong`}
                 </div>
               </div>
@@ -167,19 +180,19 @@ export function WeekGrid({
                     key={it.key}
                     type={interactive ? "button" : undefined}
                     onClick={interactive ? (e: React.MouseEvent<HTMLElement>) => onSelect!(it, e.currentTarget.getBoundingClientRect()) : undefined}
-                    className={`absolute overflow-hidden rounded-[var(--radius-chip)] px-1.5 py-1 text-left text-[12.5px] leading-tight transition-[filter] ${TONE[it.tone]} ${
+                    className={`absolute overflow-hidden rounded-[var(--radius-chip)] px-2 py-1 text-left text-[12px] leading-4 transition-colors ${TONE[it.tone]} ${
                       interactive ? "cursor-pointer focus-visible:z-10" : ""
                     }`}
                     style={{ top: top + 1, height: h, left: `calc(${it.lane * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
                     title={`${it.title} · ${fmtTime(it.start, tz)}–${fmtTime(it.end, tz)}`}
                   >
-                    <span className={`flex items-center gap-1 ${it.tone === "sudden" || it.tone === "proposed-sudden" ? "font-semibold" : "font-medium"}`}>
-                      {it.locked && <IconLock size={11} className="shrink-0" />}
+                    <span className="flex items-center gap-1.5 font-medium">
+                      {it.locked && <IconLock size={11} className="shrink-0 text-slate-soft" />}
                       {it.color && <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: it.color }} aria-hidden="true" />}
                       <span className={`truncate ${it.tone === "skipped" ? "line-through" : ""}`}>{it.title}</span>
                     </span>
                     {h >= 34 && (
-                      <span className="tabular mt-0.5 block truncate text-[11.5px] opacity-80">
+                      <span className={`tabular mt-0.5 block truncate text-[11px] leading-4 ${TIME_TONE[it.tone]}`}>
                         {fmtTime(it.start, tz)}–{fmtTime(it.end, tz)}
                         {it.tag ? ` · ${it.tag}` : ""}
                       </span>

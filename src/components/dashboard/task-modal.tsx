@@ -112,12 +112,12 @@ function TaskForm({
             <input name="time" type="time" defaultValue={dl ? fmtTime(dl, tz) : "23:59"} className={`${inputClass} tabular`} />
           </Field>
         </div>
-        <div className="rounded-[var(--radius-control)] border border-hairline px-3 py-2.5">
-          <label className="flex items-start gap-2.5 text-[13.5px]">
+        <div className="rounded-[var(--radius-control)] border border-hairline px-3 py-2">
+          <label className="flex items-start gap-2 text-[13px] leading-5">
             <input type="checkbox" checked={splittable} onChange={(e) => setSplittable(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-blue)]" />
             <span>
               <span className="font-medium">Boleh dipecah beberapa sesi</span>
-              <span className="block text-[12.5px] text-slate-soft">Dipakai saat slot kosong terpotong-potong.</span>
+              <span className="block text-[12px] leading-4 text-slate-soft">Dipakai saat slot kosong terpotong-potong</span>
             </span>
           </label>
           {splittable && (

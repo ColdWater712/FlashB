@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { IconX } from "./icons";
 
 export const inputClass =
-  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2 text-[14px] text-ink placeholder:text-faint transition-colors hover:border-[#3a404b] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint disabled:bg-mist disabled:text-faint";
+  "mt-2 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2 text-[14px] text-ink placeholder:text-faint transition-colors hover:border-faint focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint disabled:bg-mist disabled:text-faint";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "danger" | "ghost";
@@ -14,17 +14,17 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "secondary", size = "md", loading, className = "", children, disabled, ...props }: ButtonProps) {
   const v = {
-    primary: "bg-blue text-white hover:bg-blue-hover border-transparent",
-    danger: "bg-red text-white hover:bg-red-hover border-transparent",
+    primary: "bg-blue text-white hover:bg-blue-hover border-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]",
+    danger: "bg-red text-white hover:bg-red-hover border-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]",
     secondary: "bg-surface text-ink border-hairline hover:bg-surface-hover",
     ghost: "bg-transparent text-slate border-transparent hover:bg-hairline-soft hover:text-ink",
   }[variant];
-  const s = size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-[14px]";
+  const s = size === "sm" ? "h-8 px-3 text-[13px]" : "h-9 px-4 text-[14px]";
   return (
     <button
       {...props}
       disabled={disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${v} ${s} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border font-medium transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55 ${v} ${s} ${className}`}
     >
       {loading && <Spinner />}
       {children}
@@ -59,7 +59,7 @@ export function Notice({ tone, children }: { tone: "error" | "warn" | "ok" | "in
     info: "bg-surface-hover text-slate",
   }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[var(--radius-control)] px-3 py-2.5 text-[13.5px] leading-snug ${t}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[var(--radius-control)] px-3 py-2.5 text-[13px] leading-5 ${t}`}>
       {children}
     </div>
   );

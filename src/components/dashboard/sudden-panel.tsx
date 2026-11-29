@@ -199,11 +199,11 @@ export function SuddenPanel({
               <Field label="Catatan (opsional)">
                 <textarea value={form.notes} onChange={(e) => set({ notes: e.target.value })} rows={2} maxLength={500} className={inputClass} />
               </Field>
-              <label className="flex items-start gap-2.5 text-[13.5px]">
+              <label className="flex items-start gap-2 text-[13px] leading-5">
                 <input type="checkbox" checked={form.override} onChange={(e) => set({ override: e.target.checked })} className="mt-0.5 size-4 accent-[var(--color-red)]" />
                 <span>
                   Boleh menimpa jadwal tetap jika bentrok
-                  <span className="block text-[12.5px] text-slate-soft">Mis. kelas dibatalkan demi rapat ini. Hanya berlaku untuk jam kegiatan ini.</span>
+                  <span className="block text-[12px] leading-4 text-slate-soft">Mis. kelas dibatalkan demi rapat ini — hanya berlaku untuk jam kegiatan ini</span>
                 </span>
               </label>
             </div>

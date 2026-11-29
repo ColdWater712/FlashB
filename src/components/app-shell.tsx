@@ -28,12 +28,12 @@ export function AppShell({
 
   const panel = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center gap-2 px-5 text-[17px] font-bold tracking-tight">
-        <Logo />
-        FlashB
+      <div className="flex h-16 shrink-0 items-center gap-2 px-5 text-[16px] font-semibold leading-none text-ink">
+        <Logo size={22} />
+        <span>FlashB</span>
       </div>
       <nav aria-label="Navigasi utama" className="px-3">
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {NAV.map(({ href, label, icon: I }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -42,11 +42,11 @@ export function AppShell({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-[14px] transition-colors ${
-                    active ? "bg-blue-tint font-semibold text-blue-deep" : "text-slate hover:bg-hairline-soft hover:text-ink"
+                  className={`flex h-9 items-center gap-3 rounded-[var(--radius-control)] px-3 text-[14px] transition-colors ${
+                    active ? "bg-blue-tint font-medium text-blue-deep" : "text-slate hover:bg-hairline-soft hover:text-ink"
                   }`}
                 >
-                  <I size={17} />
+                  <I size={16} />
                   {label}
                 </Link>
               </li>
@@ -54,13 +54,13 @@ export function AppShell({
           })}
         </ul>
       </nav>
-      <div className="mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-3">{sidebar}</div>
-      <div className="flex items-center gap-2 border-t border-hairline px-4 py-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blue-tint text-[13px] font-semibold text-blue-deep" aria-hidden="true">
+      <div className="mt-6 min-h-0 flex-1 overflow-y-auto px-3 pb-4">{sidebar}</div>
+      <div className="pb-safe flex items-center gap-2 border-t border-hairline px-4 py-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blue-tint text-[13px] font-medium text-blue-deep" aria-hidden="true">
           {(user.name || user.email).slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13.5px] font-medium">{user.name || "Akun saya"}</span>
+          <span className="block truncate text-[13px] font-medium text-ink">{user.name || "Akun saya"}</span>
           <span className="block truncate text-[12px] text-slate-soft">{user.email}</span>
         </span>
         <form action={signOut}>

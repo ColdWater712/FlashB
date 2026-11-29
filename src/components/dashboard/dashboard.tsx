@@ -9,7 +9,7 @@ import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc 
 import { PRIORITY_LABEL, type Category, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
 import { AppShell, MobileMenuButton } from "../app-shell";
 import { IconAlert, IconBolt, IconCalendar, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
-import { Button, Drawer, Modal, Notice } from "../ui";
+import { Button, Drawer, Modal, Notice, Toast } from "../ui";
 import { httpApi, type DashboardApi } from "./api";
 import { SuddenPanel } from "./sudden-panel";
 import { TaskModal } from "./task-modal";
@@ -61,12 +61,6 @@ export function Dashboard({
   const [selected, setSelected] = useState<{ item: GridItem; rect: DOMRect } | null>(null);
   const [changesOpen, setChangesOpen] = useState(false);
   const [toast, setToast] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   // "Jadwalkan semua" dari halaman Tugas membuka pratinjau penyusunan otomatis.
   const autoRan = useRef(false);
@@ -230,7 +224,7 @@ export function Dashboard({
   const sidebar = (
     <section aria-labelledby="targets-title">
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 id="targets-title" className="text-[12.5px] font-semibold text-slate-soft">
+        <h2 id="targets-title" className="text-[12px] font-medium text-slate-soft">
           Daftar target
         </h2>
         <button onClick={() => setTaskOpen(true)} className="grid size-7 place-items-center rounded-[6px] text-slate hover:bg-hairline-soft hover:text-ink" aria-label="Tambah tugas">
@@ -238,26 +232,26 @@ export function Dashboard({
         </button>
       </div>
       {targets.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] border border-dashed border-hairline px-3 py-4 text-[13px] text-slate">
+        <div className="rounded-[var(--radius-card)] border border-dashed border-hairline px-3 py-4 text-[13px] leading-5 text-slate">
           Belum ada target. Tambahkan tugas dengan durasi dan deadline, lalu biarkan FlashB menyusunnya.
           <Button size="sm" variant="secondary" className="mt-3" onClick={() => setTaskOpen(true)}>
             <IconPlus size={14} /> Tambah tugas
           </Button>
         </div>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {targets.map((t) => {
             const risk = t.status === "DEADLINE_AT_RISK" && !scheduledTaskIds.has(t.id);
             return (
-              <li key={t.id} className="rounded-[var(--radius-card)] border border-hairline bg-surface px-3 py-2.5">
+              <li key={t.id} className="rounded-[var(--radius-control)] border border-hairline bg-surface px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[13.5px] font-medium leading-snug">{t.title}</span>
+                  <span className="text-[13px] font-medium leading-5 text-ink">{t.title}</span>
                   <PriorityDot priority={t.priority} />
                 </div>
-                <div className="tabular mt-0.5 text-[12px] text-slate-soft">
+                <div className="tabular mt-0.5 text-[12px] leading-4 text-slate-soft">
                   {PRIORITY_LABEL[t.priority]} · {fmtDuration(t.remaining_minutes)} · DL {fmtStamp(Date.parse(t.deadline), tz)}
                 </div>
-                <div className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${risk ? "text-red-deep" : scheduledTaskIds.has(t.id) ? "text-green" : "text-slate"}`}>
+                <div className={`mt-1 flex items-center gap-1 text-[12px] font-medium leading-4 ${risk ? "text-red-deep" : scheduledTaskIds.has(t.id) ? "text-green" : "text-slate"}`}>
                   {risk ? <IconAlert size={12} /> : scheduledTaskIds.has(t.id) ? <IconCheck size={12} /> : null}
                   {risk ? "Deadline terancam" : scheduledTaskIds.has(t.id) ? "Terjadwal" : "Belum dijadwalkan"}
                 </div>
@@ -278,7 +272,7 @@ export function Dashboard({
     <AppShell user={data.user} sidebar={sidebar}>
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-hairline px-3 sm:px-5">
         <MobileMenuButton />
-        <h1 className="tabular mr-1 truncate text-[17px] font-semibold tracking-tight sm:text-[18px]">{fmtRange(start, days)}</h1>
+        <h1 className="tabular mr-1 truncate text-[16px] font-medium text-ink sm:text-[18px]">{fmtRange(start, days)}</h1>
         <div className="hidden items-center gap-1 md:flex">
           <Button size="sm" variant="ghost" aria-label={days === 1 ? "Hari sebelumnya" : "Minggu sebelumnya"} onClick={() => navigate(addDays(start, -days), days)}>
             <IconChevronLeft />
@@ -471,21 +465,13 @@ export function Dashboard({
         {log && <ChangesList log={log} tz={tz} />}
       </Modal>
 
-      {toast && (
-        <div role="status" className="drawer-in fixed bottom-20 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-4 py-2.5 text-[13.5px] text-ink shadow-[var(--shadow-pop)]">
-          {toast.tone === "error" && <IconAlert size={15} className="shrink-0 text-red-deep" />}
-          {toast.text}
-          <button onClick={() => setToast(null)} aria-label="Tutup notifikasi" className="text-slate-soft hover:text-ink">
-            <IconX size={14} />
-          </button>
-        </div>
-      )}
+      {toast && <Toast tone={toast.tone} text={toast.text} onClose={() => setToast(null)} />}
     </AppShell>
   );
 }
 
 function PriorityDot({ priority }: { priority: Task["priority"] }) {
-  const c = { CRITICAL: "bg-red", HIGH: "bg-blue", MEDIUM: "bg-[#7f9fd6]", LOW: "bg-faint" }[priority];
+  const c = { CRITICAL: "bg-red", HIGH: "bg-blue", MEDIUM: "bg-blue-deep/70", LOW: "bg-faint" }[priority];
   return <span className={`mt-1.5 size-2 shrink-0 rounded-full ${c}`} title={`Prioritas ${PRIORITY_LABEL[priority]}`} aria-hidden="true" />;
 }
 
