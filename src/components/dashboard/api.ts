@@ -1,3 +1,4 @@
+import { restoreOccurrence, skipOccurrence } from "@/app/(app)/(pages)/actions";
 import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 
 export interface SuddenPayload {
@@ -28,6 +29,9 @@ export interface DashboardApi {
   generate(startDate: string, days: number, apply: boolean): Promise<Result<{ result: GenerateResult; summary: string }>>;
   blockAction(id: string, action: "done" | "lock" | "unlock" | "remove"): Promise<Result<unknown>>;
   undo(logId: string): Promise<Result<unknown>>;
+  /** Libur sekali: kosongkan / kembalikan satu kemunculan jadwal tetap. */
+  skipFixed(fixedId: string, date: string): Promise<Result<string>>;
+  restoreFixed(fixedId: string, date: string): Promise<Result<string>>;
 }
 
 async function call<T>(url: string, method: string, body?: unknown): Promise<Result<T>> {
@@ -53,4 +57,12 @@ export const httpApi: DashboardApi = {
   generate: (start_date, horizon_days, apply) => call("/api/schedule/generate", "POST", { start_date, horizon_days, apply }),
   blockAction: (id, action) => call(`/api/blocks/${id}`, "PATCH", { action }),
   undo: (logId) => call(`/api/schedule/undo/${logId}`, "POST"),
+  skipFixed: async (fixedId, date) => {
+    const r = await skipOccurrence({ fixedId, date });
+    return r.ok ? { ok: true, data: r.message ?? "" } : { ok: false, error: r.error };
+  },
+  restoreFixed: async (fixedId, date) => {
+    const r = await restoreOccurrence({ fixedId, date });
+    return r.ok ? { ok: true, data: r.message ?? "" } : { ok: false, error: r.error };
+  },
 };

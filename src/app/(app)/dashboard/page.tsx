@@ -5,7 +5,7 @@ import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { isAiConfigured } from "@/lib/ai";
 import { loadLatestLog, loadState } from "@/lib/data";
-import { fixedOccurrences } from "@/lib/engine/core";
+import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
 import { getUser } from "@/lib/supabase/server";
 import { addDays, isDateString, localDate, nowMs, zonedToUtc } from "@/lib/time";
 
@@ -24,6 +24,8 @@ export default function DashboardPage({ searchParams }: { searchParams: Params }
 async function DashboardLoader({ searchParams }: { searchParams: Params }) {
   const { supabase, user } = await getUser();
   if (!user) redirect("/login");
+  // Pengguna baru diarahkan ke onboarding sekali (DPPL §6.3 G); "Lewati" juga menandai selesai.
+  if (!user.user_metadata?.onboarded) redirect("/onboarding");
   const params = await searchParams;
 
   const { data: prof } = await supabase.from("profiles").select("timezone").eq("id", user.id).maybeSingle();
@@ -48,7 +50,8 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
         today,
         now,
         blocks: state.blocks,
-        fixed: fixedOccurrences(state.fixed, state.sudden, from, to, tz),
+        fixed: fixedOccurrences(state.fixed, state.sudden, from, to, tz, state.skips),
+        skipped: skippedOccurrences(state.fixed, from, to, tz, state.skips),
         sudden: state.sudden,
         tasks: state.tasks,
         latestLog,

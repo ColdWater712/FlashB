@@ -2,7 +2,7 @@
  * Generasi jadwal (EDF + skor urgensi) dan Dynamic Rescheduling "Bump & Reflow" (DPPL §4.2).
  * Fungsi murni: menerima keadaan, mengembalikan rencana. Penyimpanan dilakukan oleh route API.
  */
-import { PRIORITY_VALUE, type FixedOccurrence, type FixedSchedule, type Profile, type ScheduleBlock, type SuddenEvent, type Task } from "@/lib/types";
+import { PRIORITY_VALUE, type FixedOccurrence, type FixedSchedule, type FixedSkip, type Profile, type ScheduleBlock, type SuddenEvent, type Task } from "@/lib/types";
 import { DAY, fmtDuration, localDate, MINUTE } from "@/lib/time";
 import {
   awakeWindows,
@@ -24,6 +24,8 @@ export interface EngineInput {
   now: number;
   profile: Profile;
   fixed: FixedSchedule[];
+  /** Libur sekali; kemunculan ini dianggap kosong. */
+  skips?: Pick<FixedSkip, "fixed_schedule_id" | "date">[];
   sudden: SuddenEvent[];
   blocks: ScheduleBlock[];
   tasks: Task[];
@@ -91,7 +93,7 @@ export function generateSchedule(input: EngineInput, rangeStart: number, rangeEn
   const removedIds = new Set(removed.map((b) => b.id));
   const kept = input.blocks.filter((b) => !removedIds.has(b.id));
 
-  const fixed = fixedOccurrences(input.fixed, input.sudden, from, rangeEnd, tz);
+  const fixed = fixedOccurrences(input.fixed, input.sudden, from, rangeEnd, tz, input.skips);
   let free = subtract(awakeWindows(profile, from, rangeEnd), [
     ...fixed,
     ...input.sudden.map(toInterval),
@@ -212,7 +214,7 @@ export function planSudden(input: EngineInput, event: SuddenInput): SuddenPlan {
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const asSudden = { start_time: iso(event.start), end_time: iso(event.end), override_fixed: event.override_fixed };
 
-  const fixedConflicts = fixedOccurrences(input.fixed, input.sudden, windowStart, horizonEnd, tz).filter((f) =>
+  const fixedConflicts = fixedOccurrences(input.fixed, input.sudden, windowStart, horizonEnd, tz, input.skips).filter((f) =>
     overlaps(f, eventInterval),
   );
   const empty = { lockedConflicts: [], suddenConflicts: [], moves: [], atRisk: [], suggestions: [], issues: [] };
@@ -220,7 +222,7 @@ export function planSudden(input: EngineInput, event: SuddenInput): SuddenPlan {
     return { event, needsOverride: true, fixedConflicts, ...empty, allSafe: false };
   }
 
-  const fixed = fixedOccurrences(input.fixed, [...input.sudden, asSudden], windowStart, horizonEnd, tz);
+  const fixed = fixedOccurrences(input.fixed, [...input.sudden, asSudden], windowStart, horizonEnd, tz, input.skips);
   const active = input.blocks.filter((b) => b.status === "SCHEDULED");
   const hit = active.filter((b) => overlaps(toInterval(b), eventInterval));
   const summary = (b: ScheduleBlock) => ({ id: b.id, title: b.title, ...toInterval(b) });

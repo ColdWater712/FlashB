@@ -29,6 +29,13 @@ export interface FixedSchedule {
   is_active: boolean;
 }
 
+/** Libur sekali: satu kemunculan jadwal tetap pada tanggal tertentu dikosongkan. */
+export interface FixedSkip {
+  id: string;
+  fixed_schedule_id: string;
+  date: string; // YYYY-MM-DD
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -90,6 +97,8 @@ export interface MoveSummary {
 export interface FixedOccurrence {
   fixedId: string;
   title: string;
+  /** Tanggal lokal kemunculan (YYYY-MM-DD). */
+  date: string;
   start: number;
   end: number;
 }

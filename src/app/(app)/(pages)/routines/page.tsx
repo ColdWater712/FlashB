@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { loadProfile } from "@/lib/data";
+import { loadProfile, loadSkips } from "@/lib/data";
 import { fixedOccurrences, overlaps, toInterval } from "@/lib/engine/core";
 import { getUser } from "@/lib/supabase/server";
-import { DAY, fmtStamp, fmtTime, nowMs } from "@/lib/time";
+import { DAY, fmtStamp, fmtTime, localDate, nowMs } from "@/lib/time";
 import type { FixedSchedule, ScheduleBlock } from "@/lib/types";
 import { RoutinesClient } from "./routines-client";
 
-export const metadata: Metadata = { title: "Rutinitas" };
+export const metadata: Metadata = { title: "Jadwal Tetap" };
 
 export default async function RoutinesPage() {
   const { supabase, user } = await getUser();
   if (!user) return null;
   const profile = await loadProfile(supabase, user.id);
   const now = nowMs();
-  const [{ data: fixed }, { data: blocks }, { data: sudden }] = await Promise.all([
+  const [{ data: fixed }, { data: blocks }, { data: sudden }, skips] = await Promise.all([
     supabase.from("fixed_schedules").select("*").order("start_time"),
     supabase
       .from("schedule_blocks")
@@ -24,10 +24,11 @@ export default async function RoutinesPage() {
       .gte("end_time", new Date(now).toISOString())
       .lt("start_time", new Date(now + 7 * DAY).toISOString()),
     supabase.from("sudden_events").select("start_time,end_time,override_fixed").gte("end_time", new Date(now).toISOString()),
+    loadSkips(supabase, now - DAY, now + 60 * DAY),
   ]);
 
   // Blok tugas yang kini bertabrakan dengan jadwal tetap (mis. setelah rutinitas baru ditambahkan).
-  const occ = fixedOccurrences((fixed ?? []) as FixedSchedule[], sudden ?? [], now, now + 7 * DAY, profile.timezone);
+  const occ = fixedOccurrences((fixed ?? []) as FixedSchedule[], sudden ?? [], now, now + 7 * DAY, profile.timezone, skips);
   const conflicts = ((blocks ?? []) as ScheduleBlock[])
     .map((b) => ({ b, hit: occ.find((o) => overlaps(o, toInterval(b))) }))
     .filter((x) => x.hit)
@@ -38,11 +39,13 @@ export default async function RoutinesPage() {
 
   return (
     <>
-      <PageHeader title="Rutinitas" description="Jadwal tetap yang tidak pernah digeser otomatis, serta jam tidur dan jam fokus Anda." />
+      <PageHeader title="Jadwal Tetap" description="Kuliah, kerja, ibadah: tidak pernah digeser otomatis. Atur juga jam tidur, jam fokus, dan libur sekali." />
       <RoutinesClient
         routines={(fixed ?? []) as FixedSchedule[]}
         rhythm={{ wake_time: profile.wake_time, sleep_time: profile.sleep_time, peak_focus_period: profile.peak_focus_period }}
         conflicts={conflicts}
+        skips={skips}
+        today={localDate(now, profile.timezone)}
       />
     </>
   );

@@ -2,6 +2,7 @@
  * Uji skenario DPPL §8.1 terhadap mesin deterministik.
  * Jalankan: npx tsx scripts/engine-check.ts
  */
+import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
 import { generateSchedule, planSudden, type EngineInput } from "@/lib/engine/schedule";
 import { fmtStamp, zonedToUtc } from "@/lib/time";
 import type { Profile, ScheduleBlock, Task } from "@/lib/types";
@@ -98,6 +99,21 @@ const now = at("2026-11-30", "07:00"); // Senin pagi
   const p2 = planSudden({ now, profile, fixed, sudden: [], blocks: [], tasks: [] }, { ...ev, override_fixed: true });
   check("Bentrok jadwal tetap meminta konfirmasi", p1.needsOverride && p1.fixedConflicts.length === 1);
   check("Override menimpa jadwal tetap tanpa bentrok", !p2.needsOverride && p2.issues.length === 0, p2.issues.map((i) => i.message).join("; "));
+}
+
+// Libur sekali: kemunculan pada satu tanggal kosong, minggu berikutnya tetap terisi
+{
+  const fixed = [{ id: "k", title: "Kuliah RPL", day_of_week: 2, start_time: "08:00", end_time: "12:00", is_recurring: true, specific_date: null, is_active: true }];
+  const skips = [{ fixed_schedule_id: "k", date: "2026-12-01" }];
+  const occ = fixedOccurrences(fixed, [], at("2026-11-30", "00:00"), at("2026-12-14", "00:00"), tz, skips);
+  const gone = skippedOccurrences(fixed, at("2026-11-30", "00:00"), at("2026-12-14", "00:00"), tz, skips);
+  check("Libur sekali: Sel 1 Des kosong", !occ.some((o) => o.date === "2026-12-01") && gone.length === 1 && gone[0].date === "2026-12-01");
+  check("Libur sekali: Sel 8 Des tetap ada", occ.some((o) => o.date === "2026-12-08"));
+  const a = task("a", "Tugas A", 180, "HIGH", at("2026-12-01", "12:00"));
+  const busyProfile = { ...profile, wake_time: "08:00", sleep_time: "12:00" };
+  const r1 = generateSchedule({ now: at("2026-12-01", "07:00"), profile: busyProfile, fixed, sudden: [], blocks: [], tasks: [a] }, at("2026-12-01", "00:00"), at("2026-12-02", "00:00"));
+  const r2 = generateSchedule({ now: at("2026-12-01", "07:00"), profile: busyProfile, fixed, skips, sudden: [], blocks: [], tasks: [a] }, at("2026-12-01", "00:00"), at("2026-12-02", "00:00"));
+  check("Libur sekali: slot terpakai untuk tugas", r1.created.length === 0 && r2.created.length === 1, r2.created[0] ? `→ ${fmtStamp(Date.parse(r2.created[0].start_time), tz)}` : "");
 }
 
 process.exit(failed ? 1 : 0);

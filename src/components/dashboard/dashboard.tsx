@@ -8,7 +8,7 @@ import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc } from "@/lib/time";
 import { PRIORITY_LABEL, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
 import { AppShell, MobileMenuButton } from "../app-shell";
-import { IconAlert, IconBolt, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
+import { IconAlert, IconBolt, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
 import { Button, Drawer, Modal, Notice } from "../ui";
 import { httpApi, type DashboardApi } from "./api";
 import { SuddenPanel } from "./sudden-panel";
@@ -24,6 +24,8 @@ export interface DashboardData {
   now: number;
   blocks: ScheduleBlock[];
   fixed: FixedOccurrence[];
+  /** Kemunculan jadwal tetap yang diliburkan sekali. */
+  skipped: FixedOccurrence[];
   sudden: { start_time: string; end_time: string }[];
   tasks: Task[];
   latestLog: RescheduleLog | null;
@@ -101,7 +103,12 @@ export function Dashboard({
       end: f.end,
       tone: "fixed",
       fixed: true,
+      fixedId: f.fixedId,
+      date: f.date,
     }));
+    for (const f of data.skipped) {
+      list.push({ key: `sk-${f.fixedId}-${f.date}`, title: f.title, start: f.start, end: f.end, tone: "skipped", tag: "libur sekali", fixedId: f.fixedId, date: f.date });
+    }
     const hidden = new Set<string>();
     if (suddenPreview) for (const m of [...suddenPreview.moves, ...suddenPreview.atRisk]) hidden.add(m.blockId);
     if (genPreview) for (const b of genPreview.result.removed) hidden.add(b.id);
@@ -129,7 +136,7 @@ export function Dashboard({
       );
     }
     return list;
-  }, [data.fixed, data.blocks, suddenPreview, genPreview, recentIds]);
+  }, [data.fixed, data.skipped, data.blocks, suddenPreview, genPreview, recentIds]);
 
   const freeByDate = useMemo(() => {
     const busy = [
@@ -181,6 +188,16 @@ export function Dashboard({
     setSelected(null);
     if (!res.ok) return setToast({ tone: "error", text: res.error });
     setToast({ tone: "ok", text: { done: "Ditandai selesai.", lock: "Slot dikunci. AI tidak akan menggesernya.", unlock: "Kunci dibuka.", remove: "Dikeluarkan dari timeline. Tugasnya tetap di daftar target." }[action] });
+    refresh();
+  }
+
+  async function fixedAction(kind: "skip" | "restore") {
+    const it = selected?.item;
+    if (!it?.fixedId || !it.date) return;
+    setSelected(null);
+    const res = kind === "skip" ? await api.skipFixed(it.fixedId, it.date) : await api.restoreFixed(it.fixedId, it.date);
+    if (!res.ok) return setToast({ tone: "error", text: res.error });
+    setToast({ tone: "ok", text: kind === "skip" ? `${res.data} Tekan "Susun jadwal otomatis" untuk memakai slot kosongnya.` : res.data });
     refresh();
   }
 
@@ -397,6 +414,7 @@ export function Dashboard({
           })()}
           onClose={() => setSelected(null)}
           onAction={blockAction}
+          onFixed={fixedAction}
         />
       )}
 
@@ -474,6 +492,7 @@ function BlockPopover({
   task,
   onClose,
   onAction,
+  onFixed,
 }: {
   item: GridItem;
   rect: DOMRect;
@@ -482,6 +501,7 @@ function BlockPopover({
   task?: Task;
   onClose: () => void;
   onAction: (a: "done" | "lock" | "unlock" | "remove") => void;
+  onFixed: (kind: "skip" | "restore") => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -509,13 +529,31 @@ function BlockPopover({
           {fmtStamp(item.start, tz)}–{fmtTime(item.end, tz)}
         </p>
         {item.fixed && (
-          <p className="mt-2 text-[13px] text-slate-soft">
-            Jadwal tetap. Tidak digeser otomatis; ubah di{" "}
-            <Link href="/routines" className="font-medium text-blue hover:underline">
-              Rutinitas
-            </Link>
-            .
-          </p>
+          <>
+            <p className="mt-2 text-[13px] text-slate-soft">
+              Jadwal tetap. Tidak digeser otomatis; ubah di{" "}
+              <Link href="/routines" className="font-medium text-blue hover:underline">
+                Jadwal Tetap
+              </Link>
+              .
+            </p>
+            <div className="mt-3 grid gap-1">
+              <PopAction onClick={() => onFixed("skip")} icon={<IconCalendarOff size={15} />}>
+                Kosongkan sekali (tanggal ini saja)
+              </PopAction>
+            </div>
+            <p className="mt-1 px-2 text-[12px] text-slate-soft">Mis. kelas dibatalkan. Minggu berikutnya tetap seperti biasa.</p>
+          </>
+        )}
+        {item.tone === "skipped" && (
+          <>
+            <p className="mt-2 text-[13px] text-slate-soft">Jadwal tetap ini diliburkan untuk tanggal ini saja. Slotnya bisa dipakai untuk tugas.</p>
+            <div className="mt-3 grid gap-1">
+              <PopAction onClick={() => onFixed("restore")} icon={<IconUndo size={15} />}>
+                Kembalikan jadwal tetap
+              </PopAction>
+            </div>
+          </>
         )}
         {block?.block_type === "SUDDEN" && <p className="mt-2 text-[13px] text-slate-soft">Kegiatan mendadak. Batalkan lewat Undo bila salah input.</p>}
         {task && (

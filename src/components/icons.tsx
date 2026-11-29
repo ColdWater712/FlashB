@@ -142,3 +142,9 @@ export function Logo({ size = 22 }: { size?: number }) {
     </svg>
   );
 }
+
+export const IconCalendarOff = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4.2 4.2A2 2 0 0 0 3 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 1.8-1.2M21 15.5V7a2 2 0 0 0-2-2h-8.5M3 10h7M21 10h-5.5M16 3v4M8 3v1M2 2l20 20" />
+  </Icon>
+);

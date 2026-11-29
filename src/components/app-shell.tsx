@@ -9,7 +9,7 @@ import { IconCalendar, IconHistory, IconList, IconLogout, IconMenu, IconRepeat, 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: IconCalendar },
   { href: "/tasks", label: "Tugas", icon: IconList },
-  { href: "/routines", label: "Rutinitas", icon: IconRepeat },
+  { href: "/routines", label: "Jadwal Tetap", icon: IconRepeat },
   { href: "/history", label: "Riwayat", icon: IconHistory },
   { href: "/settings", label: "Pengaturan", icon: IconSettings },
 ];

@@ -5,12 +5,12 @@ Asisten penjadwalan adaptif 1–7 hari (DPPL: Sistem Asisten Pribadi Penjadwalan
 ## Menjalankan
 
 1. `npm install`
-2. Buat proyek di [Supabase](https://supabase.com) (free tier), lalu jalankan `supabase/migrations/0001_init.sql` di **SQL Editor**.
+2. Buat proyek di [Supabase](https://supabase.com) (free tier), lalu jalankan semua file di `supabase/migrations/` secara berurutan (`0001_init.sql`, `0002_grants.sql`, `0003_fixed_exceptions.sql`) di **SQL Editor**.
 3. Salin `.env.example` menjadi `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API). Kunci `GEMINI_API_KEY` / `GROQ_API_KEY` opsional.
 4. Di Supabase → Authentication → URL Configuration, tambahkan `http://localhost:3000/auth/callback` ke Redirect URLs (untuk tautan konfirmasi email).
 5. `npm run dev`, buka http://localhost:3000.
 
-Tanpa Supabase pun UI dashboard bisa dicoba di http://localhost:3000/dev-preview (data contoh, hanya mode dev).
+Tanpa Supabase pun UI bisa dicoba di http://localhost:3000/dev-preview dan http://localhost:3000/dev-preview/onboarding (data contoh, hanya mode dev).
 
 ## Struktur
 
@@ -22,8 +22,8 @@ Tanpa Supabase pun UI dashboard bisa dicoba di http://localhost:3000/dev-preview
 
 ## Status
 
-Sudah: login/daftar (Supabase Auth) dengan video latar dan demo interaktif, tema gelap, dashboard timeline 1/7 hari, tambah/ubah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas via Groq, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo; halaman Rutinitas (jadwal tetap, jam tidur & fokus, peringatan bentrok), Tugas (filter, sortir, ubah, selesai, hapus), Riwayat (detail perubahan, pulihkan, filter tanggal), Pengaturan (profil, zona waktu, jeda istirahat, mode AI, tes koneksi AI, reset minggu ini).
+Sudah: login/daftar (Supabase Auth) dengan video latar dan demo interaktif, tema gelap, dashboard timeline 1/7 hari, tambah/ubah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas via Groq, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo; halaman Jadwal Tetap (rutin mingguan/tanggal tertentu, jam tidur & fokus, peringatan bentrok, libur sekali: kosongkan satu tanggal saja lalu minggu berikutnya kembali normal, juga dari popover blok di Dashboard), Tugas (filter, sortir, ubah, selesai, hapus), Riwayat (detail perubahan, pulihkan, filter tanggal), Pengaturan (profil, zona waktu, jeda istirahat, mode AI, tes koneksi AI, reset minggu ini); Onboarding 3 langkah untuk pengguna baru (jam tidur & fokus, rutinitas, 1–3 tugas pertama, lalu jadwal 7 hari langsung disusun).
 
-Belum: Onboarding; "Minta opsi lain dari AI"; edit jam blok manual (seret/geser).
+Belum: "Minta opsi lain dari AI"; edit jam blok manual (seret/geser).
 
 Media: lihat `public/media/SOURCES.md` (video Mixkit, Mixkit Stock Video Free License).

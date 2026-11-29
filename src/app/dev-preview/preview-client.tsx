@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
 import type { DashboardApi } from "@/components/dashboard/api";
-import { fixedOccurrences } from "@/lib/engine/core";
+import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
 import { generateSchedule, planSudden } from "@/lib/engine/schedule";
 import { addDays, localDate, nowMs, parseHM, zonedToUtc } from "@/lib/time";
 import type { FixedSchedule, Profile, ScheduleBlock, Task } from "@/lib/types";
@@ -54,11 +54,12 @@ export function PreviewClient() {
   const s = useMemo(() => seed(now), [now]);
   const [blocks, setBlocks] = useState(s.blocks);
   const [tasks, setTasks] = useState(s.tasks);
+  const [skips, setSkips] = useState<{ fixed_schedule_id: string; date: string }[]>([]);
   const [range, setRange] = useState({ start: s.today, days: 7 });
   const from = zonedToUtc(range.start, 0, tz);
   const to = zonedToUtc(addDays(range.start, range.days), 0, tz);
 
-  const engine = () => ({ now, profile: s.profile, fixed: s.fixed, sudden: [], blocks, tasks });
+  const engine = () => ({ now, profile: s.profile, fixed: s.fixed, skips, sudden: [], blocks, tasks });
   const api: DashboardApi = {
     async addTask(p) {
       setTasks((ts) => [...ts, { ...p, id: `t${ts.length + 1}`, remaining_minutes: p.target_duration_minutes, status: "PENDING" }]);
@@ -89,6 +90,14 @@ export function PreviewClient() {
     async undo() {
       return { ok: false, error: "Pratinjau UI: belum ada penyesuaian." };
     },
+    async skipFixed(fixedId, date) {
+      setSkips((xs) => [...xs, { fixed_schedule_id: fixedId, date }]);
+      return { ok: true, data: `Dikosongkan untuk ${date.slice(8, 10)}/${date.slice(5, 7)} saja. Minggu berikutnya tetap seperti biasa.` };
+    },
+    async restoreFixed(fixedId, date) {
+      setSkips((xs) => xs.filter((x) => !(x.fixed_schedule_id === fixedId && x.date === date)));
+      return { ok: true, data: "Jadwal tetap pada tanggal itu dikembalikan." };
+    },
   };
 
   const data: DashboardData = {
@@ -99,7 +108,8 @@ export function PreviewClient() {
     today: s.today,
     now,
     blocks,
-    fixed: fixedOccurrences(s.fixed, [], from, to, tz),
+    fixed: fixedOccurrences(s.fixed, [], from, to, tz, skips),
+    skipped: skippedOccurrences(s.fixed, from, to, tz, skips),
     sudden: [],
     tasks,
     latestLog: null,

@@ -2,7 +2,7 @@
  * Deterministic Constraint Engine (DPPL §2.1, §4).
  * Semua aritmetika waktu ada di sini; AI tidak pernah menentukan jam.
  */
-import { PRIORITY_VALUE, type FixedOccurrence, type FixedSchedule, type Profile, type ScheduleBlock, type SuddenEvent, type Task } from "@/lib/types";
+import { PRIORITY_VALUE, type FixedOccurrence, type FixedSchedule, type FixedSkip, type Profile, type ScheduleBlock, type SuddenEvent, type Task } from "@/lib/types";
 import { addDays, DAY, dayOfWeek, HOUR, localDate, localMinutes, MINUTE, parseHM, zonedToUtc } from "@/lib/time";
 
 export interface Interval {
@@ -68,19 +68,16 @@ export function awakeWindows(profile: Profile, start: number, end: number): Inte
     .filter((w) => w.end > w.start);
 }
 
-/**
- * Kemunculan jadwal tetap pada rentang. Bagian yang ditimpa kegiatan mendadak
- * dengan override_fixed = true dihapus dari jadwal tetap.
- */
-export function fixedOccurrences(
-  fixed: FixedSchedule[],
-  sudden: Pick<SuddenEvent, "start_time" | "end_time" | "override_fixed">[],
-  start: number,
-  end: number,
-  tz: string,
-): FixedOccurrence[] {
-  const overrides = sudden.filter((s) => s.override_fixed).map(toInterval);
-  const out: FixedOccurrence[] = [];
+/** Kunci libur sekali: "<fixedId>|<YYYY-MM-DD>". */
+export const skipKey = (fixedId: string, date: string) => `${fixedId}|${date}`;
+
+export function skipSet(skips: Pick<FixedSkip, "fixed_schedule_id" | "date">[] = []) {
+  return new Set(skips.map((x) => skipKey(x.fixed_schedule_id, x.date)));
+}
+
+/** Semua kemunculan jadwal tetap pada rentang, ditandai apakah dikosongkan sekali (libur). */
+function occurrencesRaw(fixed: FixedSchedule[], start: number, end: number, tz: string, skips: Set<string>) {
+  const out: (FixedOccurrence & { skipped: boolean })[] = [];
   for (const date of datesBetween(start, end, tz)) {
     const dow = dayOfWeek(date);
     for (const f of fixed) {
@@ -92,12 +89,47 @@ export function fixedOccurrences(
       if (e <= s) e += 1440;
       const occ = { start: zonedToUtc(date, s, tz), end: zonedToUtc(date, e, tz) };
       if (occ.end <= start || occ.start >= end) continue;
-      for (const piece of subtract([occ], overrides)) {
-        out.push({ fixedId: f.id, title: f.title, start: piece.start, end: piece.end });
-      }
+      out.push({ fixedId: f.id, title: f.title, date, ...occ, skipped: skips.has(skipKey(f.id, date)) });
+    }
+  }
+  return out;
+}
+
+/**
+ * Kemunculan jadwal tetap pada rentang. Kemunculan yang diliburkan sekali dilewati,
+ * dan bagian yang ditimpa kegiatan mendadak dengan override_fixed = true dihapus.
+ */
+export function fixedOccurrences(
+  fixed: FixedSchedule[],
+  sudden: Pick<SuddenEvent, "start_time" | "end_time" | "override_fixed">[],
+  start: number,
+  end: number,
+  tz: string,
+  skips: Pick<FixedSkip, "fixed_schedule_id" | "date">[] = [],
+): FixedOccurrence[] {
+  const overrides = sudden.filter((s) => s.override_fixed).map(toInterval);
+  const out: FixedOccurrence[] = [];
+  for (const o of occurrencesRaw(fixed, start, end, tz, skipSet(skips))) {
+    if (o.skipped) continue;
+    for (const piece of subtract([o], overrides)) {
+      out.push({ fixedId: o.fixedId, title: o.title, date: o.date, start: piece.start, end: piece.end });
     }
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/** Kemunculan yang diliburkan sekali (untuk ditampilkan sebagai "libur" dan bisa dikembalikan). */
+export function skippedOccurrences(
+  fixed: FixedSchedule[],
+  start: number,
+  end: number,
+  tz: string,
+  skips: Pick<FixedSkip, "fixed_schedule_id" | "date">[],
+): FixedOccurrence[] {
+  return occurrencesRaw(fixed, start, end, tz, skipSet(skips))
+    .filter((o) => o.skipped)
+    .map(({ fixedId, title, date, start, end }) => ({ fixedId, title, date, start, end }))
+    .sort((a, b) => a.start - b.start);
 }
 
 export function toInterval(x: { start_time: string; end_time: string }): Interval {

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fail, guard } from "@/lib/api";
 import { loadState } from "@/lib/data";
-import { fixedOccurrences } from "@/lib/engine/core";
+import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
 import { addDays, isDateString, zonedToUtc } from "@/lib/time";
 
 /** GET /api/schedule?start=YYYY-MM-DD&days=7 */
@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
   const state = await loadState(g.supabase, g.user.id, from, to);
   return NextResponse.json({
     blocks: state.blocks,
-    fixed: fixedOccurrences(state.fixed, state.sudden, from, to, tz),
+    fixed: fixedOccurrences(state.fixed, state.sudden, from, to, tz, state.skips),
+    skipped: skippedOccurrences(state.fixed, from, to, tz, state.skips),
     tasks: state.tasks,
   });
 }

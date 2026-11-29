@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { fmtDuration, fmtTime, localMinutes, zonedToUtc, dayOfWeek } from "@/lib/time";
 import { IconLock } from "../icons";
 
-export type Tone = "fixed" | "task" | "done" | "sudden" | "moved" | "ghost" | "risk" | "proposed" | "proposed-sudden";
+export type Tone = "fixed" | "skipped" | "task" | "done" | "sudden" | "moved" | "ghost" | "risk" | "proposed" | "proposed-sudden";
 
 export interface GridItem {
   key: string;
@@ -17,6 +17,9 @@ export interface GridItem {
   tag?: string;
   blockId?: string;
   fixed?: boolean;
+  /** Jadwal tetap: id dan tanggal lokal kemunculan (untuk libur sekali). */
+  fixedId?: string;
+  date?: string;
 }
 
 const HOUR_PX = 48;
@@ -24,6 +27,7 @@ const DAY_SHORT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 const TONE: Record<Tone, string> = {
   fixed: "bg-fixed text-slate",
+  skipped: "border border-dashed border-hairline bg-transparent text-faint",
   task: "bg-blue-tint text-blue-deep hover:brightness-[0.97]",
   done: "bg-hairline-soft text-faint line-through",
   sudden: "bg-red-tint text-red-deep",
@@ -153,7 +157,7 @@ export function WeekGrid({
                 const top = ((it.s - col.top) / 3_600_000) * HOUR_PX;
                 const h = Math.max(18, ((it.e - it.s) / 3_600_000) * HOUR_PX - 2);
                 const width = 100 / it.lanes;
-                const interactive = Boolean(onSelect) && (it.tone === "task" || it.tone === "done" || it.tone === "sudden" || it.tone === "moved" || it.tone === "fixed");
+                const interactive = Boolean(onSelect) && (it.tone === "task" || it.tone === "done" || it.tone === "sudden" || it.tone === "moved" || it.tone === "fixed" || it.tone === "skipped");
                 const Tag = interactive ? "button" : "div";
                 return (
                   <Tag
@@ -168,7 +172,7 @@ export function WeekGrid({
                   >
                     <span className={`flex items-center gap-1 ${it.tone === "sudden" || it.tone === "proposed-sudden" ? "font-semibold" : "font-medium"}`}>
                       {it.locked && <IconLock size={11} className="shrink-0" />}
-                      <span className="truncate">{it.title}</span>
+                      <span className={`truncate ${it.tone === "skipped" ? "line-through" : ""}`}>{it.title}</span>
                     </span>
                     {h >= 34 && (
                       <span className="tabular mt-0.5 block truncate text-[11.5px] opacity-80">

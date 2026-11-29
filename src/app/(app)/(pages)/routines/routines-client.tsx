@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { IconAlert, IconPlus } from "@/components/icons";
+import { IconAlert, IconCalendarOff, IconPlus, IconUndo } from "@/components/icons";
 import { Button, Field, inputClass, Modal, Notice, Toast } from "@/components/ui";
-import { parseHM } from "@/lib/time";
-import type { FixedSchedule, Profile } from "@/lib/types";
-import { deleteRoutine, saveRhythm, saveRoutine, toggleRoutine, type ActionResult } from "../actions";
+import { addDays, dayOfWeek, fmtDayLong, parseHM } from "@/lib/time";
+import type { FixedSchedule, FixedSkip, Profile } from "@/lib/types";
+import { deleteRoutine, restoreOccurrence, saveRhythm, saveRoutine, skipOccurrence, toggleRoutine, type ActionResult } from "../actions";
 
 const DAYS = [
   { d: 1, short: "Sen", long: "Senin" },
@@ -26,7 +26,30 @@ const FOCUS: { v: Profile["peak_focus_period"]; label: string; hint: string }[] 
 
 type Rhythm = Pick<Profile, "wake_time" | "sleep_time" | "peak_focus_period">;
 
-export function RoutinesClient({ routines, rhythm, conflicts }: { routines: FixedSchedule[]; rhythm: Rhythm; conflicts: { id: string; text: string }[] }) {
+/** Tanggal kemunculan berikutnya (mulai hari ini) dari sebuah jadwal tetap. */
+function nextDates(r: FixedSchedule, today: string, count: number) {
+  if (!r.is_recurring) return r.specific_date && r.specific_date >= today ? [r.specific_date] : [];
+  const out: string[] = [];
+  for (let i = 0; out.length < count && i < 7 * count + 7; i++) {
+    const d = addDays(today, i);
+    if (dayOfWeek(d) === r.day_of_week) out.push(d);
+  }
+  return out;
+}
+
+export function RoutinesClient({
+  routines,
+  rhythm,
+  conflicts,
+  skips,
+  today,
+}: {
+  routines: FixedSchedule[];
+  rhythm: Rhythm;
+  conflicts: { id: string; text: string }[];
+  skips: FixedSkip[];
+  today: string;
+}) {
   const [editing, setEditing] = useState<FixedSchedule | "new" | null>(null);
   const [toast, setToast] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
@@ -37,6 +60,11 @@ export function RoutinesClient({ routines, rhythm, conflicts }: { routines: Fixe
       setToast(r.ok && !r.message ? null : r);
     });
 
+  const byId = new Map(routines.map((r) => [r.id, r]));
+  const upcomingSkips = skips
+    .filter((x) => x.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((skip) => ({ skip, routine: byId.get(skip.fixed_schedule_id) }));
   const weekly = DAYS.map((day) => ({ ...day, items: routines.filter((r) => r.is_recurring && r.day_of_week === day.d) }));
   const dated = routines.filter((r) => !r.is_recurring).sort((a, b) => (a.specific_date ?? "").localeCompare(b.specific_date ?? ""));
 
@@ -96,6 +124,31 @@ export function RoutinesClient({ routines, rhythm, conflicts }: { routines: Fixe
               ))}
             </div>
           )}
+          <h2 className="pt-2 text-[15px] font-semibold">Libur sekali yang akan datang</h2>
+          {upcomingSkips.length === 0 ? (
+            <p className="text-[13.5px] text-slate-soft">
+              Tidak ada. Bila suatu jadwal tetap kosong sekali saja (mis. kelas dibatalkan), buka jadwalnya lalu pilih tanggalnya, atau klik bloknya di Dashboard → Kosongkan sekali. Minggu-minggu berikutnya tetap seperti biasa.
+            </p>
+          ) : (
+            <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-card)] border border-hairline">
+              {upcomingSkips.map(({ skip, routine }) => (
+                <li key={skip.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13.5px]">
+                  <IconCalendarOff size={15} className="shrink-0 text-slate-soft" />
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium line-through decoration-slate-soft">{routine?.title ?? "Jadwal tetap"}</span>
+                    <span className="tabular text-slate-soft">
+                      {" "}
+                      · {fmtDayLong(skip.date)}
+                      {routine ? ` · ${routine.start_time}–${routine.end_time}` : ""}
+                    </span>
+                  </span>
+                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => restoreOccurrence({ fixedId: skip.fixed_schedule_id, date: skip.date }))}>
+                    <IconUndo size={14} /> Kembalikan
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <RhythmCard rhythm={rhythm} onSaved={setToast} />
@@ -105,6 +158,8 @@ export function RoutinesClient({ routines, rhythm, conflicts }: { routines: Fixe
         {editing !== null && (
           <RoutineForm
             routine={editing === "new" ? null : editing}
+            today={today}
+            skips={skips}
             onClose={() => setEditing(null)}
             onDone={(r) => {
               setEditing(null);
@@ -152,7 +207,20 @@ function Switch({ checked, onChange, disabled, label }: { checked: boolean; onCh
   );
 }
 
-function RoutineForm({ routine, onClose, onDone }: { routine: FixedSchedule | null; onClose: () => void; onDone: (r: ActionResult) => void }) {
+function RoutineForm({
+  routine,
+  onClose,
+  onDone,
+  today,
+  skips,
+}: {
+  routine: FixedSchedule | null;
+  onClose: () => void;
+  onDone: (r: ActionResult) => void;
+  today: string;
+  skips: FixedSkip[];
+}) {
+  const skipped = new Set(skips.filter((x) => x.fixed_schedule_id === routine?.id).map((x) => x.date));
   const [kind, setKind] = useState<"weekly" | "date">(routine && !routine.is_recurring ? "date" : "weekly");
   const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : [1, 2, 3, 4, 5]);
   const [error, setError] = useState("");
@@ -242,6 +310,38 @@ function RoutineForm({ routine, onClose, onDone }: { routine: FixedSchedule | nu
             <input name="end" type="time" step={300} defaultValue={routine?.end_time ?? "10:00"} className={`${inputClass} tabular`} />
           </Field>
         </div>
+        {routine && routine.is_active && nextDates(routine, today, 4).length > 0 && (
+          <fieldset className="rounded-[var(--radius-control)] border border-hairline px-3 py-3">
+            <legend className="px-1 text-[13px] font-medium">Kosongkan sekali</legend>
+            <p className="text-[12.5px] text-slate-soft">Pilih tanggal yang libur. Hanya tanggal itu yang kosong; minggu berikutnya tetap seperti biasa.</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {nextDates(routine, today, 4).map((d) => {
+                const off = skipped.has(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={off}
+                    disabled={pending}
+                    onClick={() =>
+                      start(async () => {
+                        const r = off ? await restoreOccurrence({ fixedId: routine.id, date: d }) : await skipOccurrence({ fixedId: routine.id, date: d });
+                        if (!r.ok) setError(r.error);
+                        else onDone(r);
+                      })
+                    }
+                    className={`tabular h-8 rounded-[var(--radius-control)] border px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-50 ${
+                      off ? "border-dashed border-amber-line bg-amber-tint text-amber-ink line-through" : "border-hairline text-slate hover:text-ink"
+                    }`}
+                    title={off ? "Libur sekali. Klik untuk mengembalikan." : "Klik untuk mengosongkan tanggal ini saja."}
+                  >
+                    {fmtDayLong(d)}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
         {error && <Notice tone="error">{error}</Notice>}
       </div>
       <div className="flex items-center gap-2 border-t border-hairline px-5 py-3">

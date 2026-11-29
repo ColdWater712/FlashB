@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FixedSchedule, Profile, RescheduleLog, ScheduleBlock, SuddenEvent, Task } from "@/lib/types";
-import { DEFAULT_TZ } from "@/lib/time";
+import type { FixedSchedule, FixedSkip, Profile, RescheduleLog, ScheduleBlock, SuddenEvent, Task } from "@/lib/types";
+import { addDays, DEFAULT_TZ, localDate } from "@/lib/time";
 
 const DEFAULT_PROFILE: Omit<Profile, "id"> = {
   name: "",
@@ -25,12 +25,13 @@ export async function loadProfile(supabase: SupabaseClient, userId: string): Pro
 export async function loadState(supabase: SupabaseClient, userId: string, from: number, to: number) {
   const fromIso = new Date(from).toISOString();
   const toIso = new Date(to).toISOString();
-  const [profile, fixed, sudden, blocks, tasks] = await Promise.all([
+  const [profile, fixed, sudden, blocks, tasks, skips] = await Promise.all([
     loadProfile(supabase, userId),
     supabase.from("fixed_schedules").select("*").order("start_time"),
     supabase.from("sudden_events").select("*").lt("start_time", toIso).gt("end_time", fromIso),
     supabase.from("schedule_blocks").select("*").lt("start_time", toIso).gt("end_time", fromIso).order("start_time"),
     supabase.from("tasks").select("*").order("deadline"),
+    loadSkips(supabase, from, to),
   ]);
   const err = fixed.error ?? sudden.error ?? blocks.error ?? tasks.error;
   if (err) throw new Error(err.message);
@@ -40,7 +41,22 @@ export async function loadState(supabase: SupabaseClient, userId: string, from: 
     sudden: (sudden.data ?? []) as SuddenEvent[],
     blocks: (blocks.data ?? []) as ScheduleBlock[],
     tasks: (tasks.data ?? []) as Task[],
+    skips,
   };
+}
+
+/**
+ * Libur sekali pada rentang (tanggal dilonggarkan ±1 hari untuk zona waktu).
+ * Bila migrasi 0003 belum dijalankan, tabelnya belum ada: kembalikan daftar kosong agar aplikasi tetap jalan.
+ */
+export async function loadSkips(supabase: SupabaseClient, from: number, to: number): Promise<FixedSkip[]> {
+  const { data, error } = await supabase
+    .from("fixed_schedule_exceptions")
+    .select("id,fixed_schedule_id,date")
+    .gte("date", addDays(localDate(from, "UTC"), -1))
+    .lte("date", addDays(localDate(to, "UTC"), 1));
+  if (error) return [];
+  return (data ?? []) as FixedSkip[];
 }
 
 export async function loadLatestLog(supabase: SupabaseClient) {
