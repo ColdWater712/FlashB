@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FixedSchedule, FixedSkip, Profile, RescheduleLog, ScheduleBlock, SuddenEvent, Task } from "@/lib/types";
+import type { Category, FixedSchedule, FixedSkip, Profile, RescheduleLog, ScheduleBlock, SuddenEvent, Task } from "@/lib/types";
 import { addDays, DEFAULT_TZ, localDate } from "@/lib/time";
 
 const DEFAULT_PROFILE: Omit<Profile, "id"> = {
@@ -57,6 +57,15 @@ export async function loadSkips(supabase: SupabaseClient, from: number, to: numb
     .lte("date", addDays(localDate(to, "UTC"), 1));
   if (error) return [];
   return (data ?? []) as FixedSkip[];
+}
+
+/**
+ * Kategori milik pengguna. `ready` = false bila migrasi 0004 belum dijalankan (fitur kategori disembunyikan).
+ */
+export async function loadCategories(supabase: SupabaseClient): Promise<{ ready: boolean; categories: Category[] }> {
+  const { data, error } = await supabase.from("categories").select("id,name,color").order("created_at");
+  if (error) return { ready: false, categories: [] };
+  return { ready: true, categories: (data ?? []) as Category[] };
 }
 
 export async function loadLatestLog(supabase: SupabaseClient) {

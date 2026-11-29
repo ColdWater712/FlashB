@@ -20,6 +20,9 @@ export interface GridItem {
   /** Jadwal tetap: id dan tanggal lokal kemunculan (untuk libur sekali). */
   fixedId?: string;
   date?: string;
+  /** Warna kategori (titik di depan judul). */
+  color?: string;
+  category?: string;
 }
 
 const HOUR_PX = 48;
@@ -172,6 +175,7 @@ export function WeekGrid({
                   >
                     <span className={`flex items-center gap-1 ${it.tone === "sudden" || it.tone === "proposed-sudden" ? "font-semibold" : "font-medium"}`}>
                       {it.locked && <IconLock size={11} className="shrink-0" />}
+                      {it.color && <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: it.color }} aria-hidden="true" />}
                       <span className={`truncate ${it.tone === "skipped" ? "line-through" : ""}`}>{it.title}</span>
                     </span>
                     {h >= 34 && (

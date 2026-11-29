@@ -24,6 +24,7 @@ const schema = z.object({
         days: z.array(z.number().int().min(0).max(6)).min(1, "Pilih minimal satu hari untuk setiap rutinitas."),
         start_time: HM,
         end_time: HM,
+        category: z.string().max(40).optional(),
       }),
     )
     .max(10),
@@ -56,9 +57,21 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
     const { error: pErr } = await supabase.from("profiles").update(v.rhythm).eq("id", user.id);
     if (pErr) throw new Error("Jam tidur & fokus gagal disimpan.");
 
-    const routineRows = v.routines.flatMap((r) =>
-      r.days.map((d) => ({ user_id: user.id, title: r.title, day_of_week: d, start_time: r.start_time, end_time: r.end_time, is_recurring: true })),
-    );
+    // Kategori bawaan (migrasi 0004). Bila belum ada, rutinitas disimpan tanpa kategori.
+    const { data: cats, error: catErr } = await supabase.from("categories").select("id,name");
+    const catByName = new Map((catErr ? [] : (cats ?? [])).map((c) => [String(c.name).toLowerCase(), c.id as string]));
+    const routineRows = v.routines.flatMap((r) => {
+      const categoryId = r.category ? catByName.get(r.category.toLowerCase()) : undefined;
+      return r.days.map((d) => ({
+        user_id: user.id,
+        title: r.title,
+        day_of_week: d,
+        start_time: r.start_time,
+        end_time: r.end_time,
+        is_recurring: true,
+        ...(categoryId ? { category_id: categoryId } : {}),
+      }));
+    });
     if (routineRows.length) {
       const { error } = await supabase.from("fixed_schedules").insert(routineRows);
       if (error) throw new Error("Rutinitas gagal disimpan.");

@@ -18,12 +18,12 @@ function seed(now: number) {
   const at = (dayOffset: number, time: string) => zonedToUtc(addDays(today, dayOffset), parseHM(time), tz);
   const profile: Profile = { id: "demo", name: "Rani Pratiwi", timezone: tz, wake_time: "06:00", sleep_time: "23:00", peak_focus_period: "MORNING", buffer_minutes: 15, ai_mode: "OFFLINE" };
   const fixed: FixedSchedule[] = [
-    { id: "f1", title: "Kuliah Basis Data", day_of_week: 1, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
-    { id: "f2", title: "Kuliah RPL", day_of_week: 2, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
-    { id: "f3", title: "Kuliah Basis Data", day_of_week: 3, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
-    { id: "f4", title: "Kuliah Statistika", day_of_week: 4, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
-    { id: "f5", title: "Shift kerja paruh waktu", day_of_week: 5, start_time: "12:00", end_time: "16:00", is_recurring: true, specific_date: null, is_active: true },
-    { id: "f6", title: "Olahraga", day_of_week: 0, start_time: "16:00", end_time: "17:30", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f1", title: "Kuliah Basis Data", category_id: "c1", day_of_week: 1, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f2", title: "Kuliah RPL", category_id: "c1", day_of_week: 2, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f3", title: "Kuliah Basis Data", category_id: "c1", day_of_week: 3, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f4", title: "Kuliah Statistika", category_id: "c1", day_of_week: 4, start_time: "08:00", end_time: "10:00", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f5", title: "Shift kerja paruh waktu", category_id: "c2", day_of_week: 5, start_time: "12:00", end_time: "16:00", is_recurring: true, specific_date: null, is_active: true },
+    { id: "f6", title: "Olahraga", category_id: "c4", day_of_week: 0, start_time: "16:00", end_time: "17:30", is_recurring: true, specific_date: null, is_active: true },
   ];
   const t = (id: string, title: string, minutes: number, priority: Task["priority"], deadline: number, extra: Partial<Task> = {}): Task => ({
     id, title, description: "", target_duration_minutes: minutes, remaining_minutes: minutes, priority, deadline: iso(deadline), is_splittable: false, min_chunk_minutes: 30, status: "SCHEDULED", ...extra,
@@ -110,6 +110,12 @@ export function PreviewClient() {
     blocks,
     fixed: fixedOccurrences(s.fixed, [], from, to, tz, skips),
     skipped: skippedOccurrences(s.fixed, from, to, tz, skips),
+    categories: [
+      { id: "c1", name: "Kuliah", color: "#7c8cff" },
+      { id: "c2", name: "Kerja", color: "#3cbfae" },
+      { id: "c3", name: "Ibadah", color: "#9d8cff" },
+      { id: "c4", name: "Olahraga", color: "#a3c95a" },
+    ],
     sudden: [],
     tasks,
     latestLog: null,

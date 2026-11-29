@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { IconAlert, IconCalendarOff, IconPlus, IconUndo } from "@/components/icons";
+import { CategoryDot, CategoryManager, CategoryPicker } from "@/components/category-picker";
 import { Button, Field, inputClass, Modal, Notice, Toast } from "@/components/ui";
 import { addDays, dayOfWeek, fmtDayLong, parseHM } from "@/lib/time";
-import type { FixedSchedule, FixedSkip, Profile } from "@/lib/types";
+import type { Category, FixedSchedule, FixedSkip, Profile } from "@/lib/types";
 import { deleteRoutine, restoreOccurrence, saveRhythm, saveRoutine, skipOccurrence, toggleRoutine, type ActionResult } from "../actions";
 
 const DAYS = [
@@ -43,13 +44,19 @@ export function RoutinesClient({
   conflicts,
   skips,
   today,
+  categories: initialCategories,
+  categoriesReady,
 }: {
   routines: FixedSchedule[];
   rhythm: Rhythm;
   conflicts: { id: string; text: string }[];
   skips: FixedSkip[];
   today: string;
+  categories: Category[];
+  categoriesReady: boolean;
 }) {
+  const [categories, setCategories] = useState(initialCategories);
+  const catById = new Map(categories.map((c) => [c.id, c]));
   const [editing, setEditing] = useState<FixedSchedule | "new" | null>(null);
   const [toast, setToast] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
@@ -107,7 +114,7 @@ export function RoutinesClient({
                 <div className="flex flex-wrap gap-2 px-3 py-2.5">
                   {day.items.length === 0 && <span className="py-1 text-[13px] text-faint">Kosong</span>}
                   {day.items.map((r) => (
-                    <RoutineChip key={r.id} r={r} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} />
+                    <RoutineChip key={r.id} r={r} category={r.category_id ? catById.get(r.category_id) : undefined} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} />
                   ))}
                 </div>
               </div>
@@ -120,7 +127,7 @@ export function RoutinesClient({
           ) : (
             <div className="flex flex-wrap gap-2">
               {dated.map((r) => (
-                <RoutineChip key={r.id} r={r} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} showDate />
+                <RoutineChip key={r.id} r={r} category={r.category_id ? catById.get(r.category_id) : undefined} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} showDate />
               ))}
             </div>
           )}
@@ -151,7 +158,20 @@ export function RoutinesClient({
           )}
         </section>
 
-        <RhythmCard rhythm={rhythm} onSaved={setToast} />
+        <div className="space-y-4 lg:sticky lg:top-5 lg:h-fit">
+          <RhythmCard rhythm={rhythm} onSaved={setToast} />
+          {categoriesReady ? (
+            <CategoryManager
+              categories={categories}
+              onChange={(next, message) => {
+                setCategories(next);
+                if (message) setToast({ ok: true, message });
+              }}
+            />
+          ) : (
+            <Notice tone="info">Kategori belum aktif. Jalankan supabase/migrations/0004_categories.sql di Supabase SQL Editor, lalu muat ulang halaman ini.</Notice>
+          )}
+        </div>
       </div>
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Tambah jadwal tetap" : "Ubah jadwal tetap"}>
@@ -160,6 +180,8 @@ export function RoutinesClient({
             routine={editing === "new" ? null : editing}
             today={today}
             skips={skips}
+            categories={categoriesReady ? categories : null}
+            onCategoryCreated={(c) => setCategories((cs) => [...cs, c])}
             onClose={() => setEditing(null)}
             onDone={(r) => {
               setEditing(null);
@@ -176,11 +198,26 @@ export function RoutinesClient({
   );
 }
 
-function RoutineChip({ r, onEdit, onToggle, disabled, showDate }: { r: FixedSchedule; onEdit: () => void; onToggle: (v: boolean) => void; disabled: boolean; showDate?: boolean }) {
+function RoutineChip({
+  r,
+  category,
+  onEdit,
+  onToggle,
+  disabled,
+  showDate,
+}: {
+  r: FixedSchedule;
+  category?: Category;
+  onEdit: () => void;
+  onToggle: (v: boolean) => void;
+  disabled: boolean;
+  showDate?: boolean;
+}) {
   return (
     <span className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-fixed py-1.5 pl-3 pr-1.5 text-[13px] ${r.is_active ? "" : "opacity-50"}`}>
-      <button onClick={onEdit} className="text-left hover:underline" title="Ubah">
-        <span className="font-medium text-ink">{r.title}</span>{" "}
+      <button onClick={onEdit} className="flex items-center gap-1.5 text-left hover:underline" title={category ? `Ubah · ${category.name}` : "Ubah"}>
+        {category && <CategoryDot color={category.color} />}
+        <span className="font-medium text-ink">{r.title}</span>
         <span className="tabular text-slate-soft">
           {showDate && r.specific_date ? `${r.specific_date.slice(8, 10)}/${r.specific_date.slice(5, 7)} · ` : ""}
           {r.start_time}–{r.end_time}
@@ -213,13 +250,19 @@ function RoutineForm({
   onDone,
   today,
   skips,
+  categories,
+  onCategoryCreated,
 }: {
   routine: FixedSchedule | null;
   onClose: () => void;
   onDone: (r: ActionResult) => void;
   today: string;
   skips: FixedSkip[];
+  /** null = fitur kategori belum aktif (migrasi 0004). */
+  categories: Category[] | null;
+  onCategoryCreated: (c: Category) => void;
 }) {
+  const [categoryId, setCategoryId] = useState<string | null>(routine?.category_id ?? null);
   const skipped = new Set(skips.filter((x) => x.fixed_schedule_id === routine?.id).map((x) => x.date));
   const [kind, setKind] = useState<"weekly" | "date">(routine && !routine.is_recurring ? "date" : "weekly");
   const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : [1, 2, 3, 4, 5]);
@@ -238,6 +281,7 @@ function RoutineForm({
         date: String(f.get("date") ?? ""),
         start_time: String(f.get("start") ?? ""),
         end_time: String(f.get("end") ?? ""),
+        ...(categories ? { category_id: categoryId } : {}),
       });
       if (!r.ok) setError(r.error);
       else onDone(r);
@@ -255,6 +299,7 @@ function RoutineForm({
         <Field label="Nama aktivitas">
           <input name="title" defaultValue={routine?.title} autoFocus maxLength={120} className={inputClass} placeholder="mis. Kuliah Basis Data, Shift kerja, Sholat Jumat" />
         </Field>
+        {categories && <CategoryPicker categories={categories} value={categoryId} onChange={setCategoryId} onCreated={onCategoryCreated} />}
         <div role="radiogroup" aria-label="Jenis" className="grid grid-cols-2 rounded-[var(--radius-control)] bg-paper p-1 text-[13.5px]">
           {(
             [
@@ -370,7 +415,7 @@ function RhythmCard({ rhythm, onSaved }: { rhythm: Rhythm; onSaved: (r: ActionRe
   if (span <= 0) span += 1440;
 
   return (
-    <section aria-labelledby="rhythm-title" className="h-fit rounded-[var(--radius-card)] border border-hairline bg-surface p-4 lg:sticky lg:top-5">
+    <section aria-labelledby="rhythm-title" className="h-fit rounded-[var(--radius-card)] border border-hairline bg-surface p-4">
       <h2 id="rhythm-title" className="text-[15px] font-semibold">
         Jam tidur & fokus
       </h2>

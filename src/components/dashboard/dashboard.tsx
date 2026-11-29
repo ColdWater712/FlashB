@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { awakeWindows, freeMinutesByDate, subtract, toInterval, urgency } from "@/lib/engine/core";
 import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc } from "@/lib/time";
-import { PRIORITY_LABEL, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
+import { PRIORITY_LABEL, type Category, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
 import { AppShell, MobileMenuButton } from "../app-shell";
 import { IconAlert, IconBolt, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
 import { Button, Drawer, Modal, Notice } from "../ui";
@@ -26,6 +26,7 @@ export interface DashboardData {
   fixed: FixedOccurrence[];
   /** Kemunculan jadwal tetap yang diliburkan sekali. */
   skipped: FixedOccurrence[];
+  categories: Category[];
   sudden: { start_time: string; end_time: string }[];
   tasks: Task[];
   latestLog: RescheduleLog | null;
@@ -95,6 +96,8 @@ export function Dashboard({
     return new Set([...log.changes_diff.before.map((b) => b.id), ...log.changes_diff.createdBlockIds]);
   }, [data.latestLog, now]);
 
+  const catById = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
+
   const items = useMemo<GridItem[]>(() => {
     const list: GridItem[] = data.fixed.map((f) => ({
       key: `fx-${f.fixedId}-${f.start}`,
@@ -105,6 +108,8 @@ export function Dashboard({
       fixed: true,
       fixedId: f.fixedId,
       date: f.date,
+      color: f.categoryId ? catById.get(f.categoryId)?.color : undefined,
+      category: f.categoryId ? catById.get(f.categoryId)?.name : undefined,
     }));
     for (const f of data.skipped) {
       list.push({ key: `sk-${f.fixedId}-${f.date}`, title: f.title, start: f.start, end: f.end, tone: "skipped", tag: "libur sekali", fixedId: f.fixedId, date: f.date });
@@ -136,7 +141,7 @@ export function Dashboard({
       );
     }
     return list;
-  }, [data.fixed, data.skipped, data.blocks, suddenPreview, genPreview, recentIds]);
+  }, [data.fixed, data.skipped, data.blocks, suddenPreview, genPreview, recentIds, catById]);
 
   const freeByDate = useMemo(() => {
     const busy = [
@@ -530,6 +535,12 @@ function BlockPopover({
         </p>
         {item.fixed && (
           <>
+            {item.category && (
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-hairline px-2 py-0.5 text-[12px] text-slate">
+                <span className="inline-block size-2 rounded-full" style={{ background: item.color }} aria-hidden="true" />
+                {item.category}
+              </p>
+            )}
             <p className="mt-2 text-[13px] text-slate-soft">
               Jadwal tetap. Tidak digeser otomatis; ubah di{" "}
               <Link href="/routines" className="font-medium text-blue hover:underline">

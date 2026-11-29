@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { isAiConfigured } from "@/lib/ai";
-import { loadLatestLog, loadState } from "@/lib/data";
+import { loadCategories, loadLatestLog, loadState } from "@/lib/data";
 import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
 import { getUser } from "@/lib/supabase/server";
 import { addDays, isDateString, localDate, nowMs, zonedToUtc } from "@/lib/time";
@@ -37,7 +37,7 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
   const from = zonedToUtc(start, 0, tz);
   const to = zonedToUtc(addDays(start, days), 0, tz);
 
-  const [state, latestLog] = await Promise.all([loadState(supabase, user.id, from, to), loadLatestLog(supabase)]);
+  const [state, latestLog, cats] = await Promise.all([loadState(supabase, user.id, from, to), loadLatestLog(supabase), loadCategories(supabase)]);
 
   return (
     <Dashboard
@@ -52,6 +52,7 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
         blocks: state.blocks,
         fixed: fixedOccurrences(state.fixed, state.sudden, from, to, tz, state.skips),
         skipped: skippedOccurrences(state.fixed, from, to, tz, state.skips),
+        categories: cats.categories,
         sudden: state.sudden,
         tasks: state.tasks,
         latestLog,

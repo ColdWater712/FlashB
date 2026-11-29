@@ -89,7 +89,7 @@ function occurrencesRaw(fixed: FixedSchedule[], start: number, end: number, tz: 
       if (e <= s) e += 1440;
       const occ = { start: zonedToUtc(date, s, tz), end: zonedToUtc(date, e, tz) };
       if (occ.end <= start || occ.start >= end) continue;
-      out.push({ fixedId: f.id, title: f.title, date, ...occ, skipped: skips.has(skipKey(f.id, date)) });
+      out.push({ fixedId: f.id, title: f.title, date, categoryId: f.category_id ?? null, ...occ, skipped: skips.has(skipKey(f.id, date)) });
     }
   }
   return out;
@@ -112,7 +112,7 @@ export function fixedOccurrences(
   for (const o of occurrencesRaw(fixed, start, end, tz, skipSet(skips))) {
     if (o.skipped) continue;
     for (const piece of subtract([o], overrides)) {
-      out.push({ fixedId: o.fixedId, title: o.title, date: o.date, start: piece.start, end: piece.end });
+      out.push({ fixedId: o.fixedId, title: o.title, date: o.date, categoryId: o.categoryId, start: piece.start, end: piece.end });
     }
   }
   return out.sort((a, b) => a.start - b.start);
@@ -128,7 +128,7 @@ export function skippedOccurrences(
 ): FixedOccurrence[] {
   return occurrencesRaw(fixed, start, end, tz, skipSet(skips))
     .filter((o) => o.skipped)
-    .map(({ fixedId, title, date, start, end }) => ({ fixedId, title, date, start, end }))
+    .map(({ fixedId, title, date, categoryId, start, end }) => ({ fixedId, title, date, categoryId, start, end }))
     .sort((a, b) => a.start - b.start);
 }
 

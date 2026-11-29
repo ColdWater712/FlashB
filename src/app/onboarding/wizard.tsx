@@ -24,13 +24,14 @@ const FOCUS: { v: Profile["peak_focus_period"]; label: string; hint: string }[] 
   { v: "NIGHT", label: "Malam", hint: "19:00–22:00" },
 ];
 const PRESETS: Routine[] = [
-  { title: "Kuliah", days: [1, 2, 3, 4, 5], start: "08:00", end: "12:00" },
-  { title: "Kerja", days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" },
-  { title: "Sholat Jumat", days: [5], start: "11:30", end: "13:00" },
-  { title: "Olahraga", days: [6], start: "06:30", end: "07:30" },
+  { title: "Kuliah", days: [1, 2, 3, 4, 5], start: "08:00", end: "12:00", category: "Kuliah" },
+  { title: "Kerja", days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00", category: "Kerja" },
+  { title: "Sholat Jumat", days: [5], start: "11:30", end: "13:00", category: "Ibadah" },
+  { title: "Olahraga", days: [6], start: "06:30", end: "07:30", category: "Olahraga" },
 ];
 
-type Routine = { title: string; days: number[]; start: string; end: string };
+/** `category` = nama kategori bawaan; dipasangkan di server bila kategorinya ada. */
+type Routine = { title: string; days: number[]; start: string; end: string; category?: string };
 type TaskRow = { title: string; hours: number; minutes: number; priority: Priority; date: string; time: string };
 
 export function OnboardingWizard({ name, tz, today }: { name: string; tz: string; today: string }) {
@@ -81,7 +82,7 @@ export function OnboardingWizard({ name, tz, today }: { name: string; tz: string
     start(async () => {
       const r = await completeOnboarding({
         rhythm: { wake_time: wake, sleep_time: sleep, peak_focus_period: focus },
-        routines: routines.map((r) => ({ title: r.title, days: r.days, start_time: r.start, end_time: r.end })),
+        routines: routines.map((r) => ({ title: r.title, days: r.days, start_time: r.start, end_time: r.end, category: r.category })),
         tasks: filledTasks().map((t) => ({
           title: t.title,
           minutes: t.hours * 60 + t.minutes,
@@ -203,6 +204,7 @@ export function OnboardingWizard({ name, tz, today }: { name: string; tz: string
                 const set = (patch: Partial<Routine>) => setRoutines((rs) => rs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
                 return (
                   <li key={i} className="rounded-[var(--radius-card)] border border-hairline bg-surface p-3">
+                    {r.category && <p className="mb-2 text-[12px] text-slate-soft">Kategori: {r.category}</p>}
                     <div className="flex items-start gap-2">
                       <input
                         value={r.title}

@@ -34,6 +34,8 @@ const routineSchema = z
     date: z.string().optional(),
     start_time: HM,
     end_time: HM,
+    /** undefined = jangan ubah kolom (mis. migrasi 0004 belum ada); null = tanpa kategori. */
+    category_id: z.string().uuid().nullable().optional(),
   })
   .refine((v) => v.start_time !== v.end_time, "Jam mulai dan selesai tidak boleh sama.")
   .refine((v) => v.kind === "date" || v.days.length > 0, "Pilih minimal satu hari.")
@@ -46,7 +48,13 @@ export async function saveRoutine(input: z.input<typeof routineSchema>): Promise
   const v = parsed.data;
   try {
     const { supabase, user } = await session();
-    const base = { user_id: user.id, title: v.title, start_time: v.start_time, end_time: v.end_time };
+    const base = {
+      user_id: user.id,
+      title: v.title,
+      start_time: v.start_time,
+      end_time: v.end_time,
+      ...(v.category_id !== undefined ? { category_id: v.category_id } : {}),
+    };
     type Row = typeof base & { is_recurring: boolean; day_of_week: number | null; specific_date: string | null };
     const rows: Row[] =
       v.kind === "weekly"
@@ -259,6 +267,61 @@ export async function restoreOccurrence(input: { fixedId: string; date: string }
     const { error } = await supabase.from("fixed_schedule_exceptions").delete().eq("fixed_schedule_id", parsed.data.fixedId).eq("date", parsed.data.date);
     if (error) throw new Error(/fixed_schedule_exceptions|schema cache|does not exist/i.test(error.message) ? MISSING_TABLE : "Gagal mengembalikan jadwal.");
     return done(["/routines", "/dashboard"], "Jadwal tetap pada tanggal itu dikembalikan.");
+  } catch (e) {
+    return err(e);
+  }
+}
+
+// ---------------------------------------------------------------- Kategori
+
+const categorySchema = z.object({
+  name: z.string().trim().min(1, "Isi nama kategori.").max(40, "Nama kategori maksimal 40 karakter."),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Warna tidak valid."),
+});
+
+export type CategoryResult = { ok: true; category: { id: string; name: string; color: string } } | { ok: false; error: string };
+
+const categoryError = (message: string) =>
+  /duplicate|unique/i.test(message)
+    ? "Kategori dengan nama itu sudah ada."
+    : /categories|schema cache|does not exist/i.test(message)
+      ? "Fitur kategori belum aktif: jalankan supabase/migrations/0004_categories.sql di Supabase SQL Editor."
+      : "Kategori gagal disimpan.";
+
+export async function createCategory(input: z.input<typeof categorySchema>): Promise<CategoryResult> {
+  const parsed = categorySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  try {
+    const { supabase, user } = await session();
+    const { data, error } = await supabase.from("categories").insert({ ...parsed.data, user_id: user.id }).select("id,name,color").single();
+    if (error) return { ok: false, error: categoryError(error.message) };
+    revalidatePath("/routines");
+    revalidatePath("/dashboard");
+    return { ok: true, category: data };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Kategori gagal disimpan." };
+  }
+}
+
+export async function updateCategory(input: z.input<typeof categorySchema> & { id: string }): Promise<ActionResult> {
+  const parsed = categorySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  try {
+    const { supabase } = await session();
+    const { error } = await supabase.from("categories").update(parsed.data).eq("id", input.id);
+    if (error) return { ok: false, error: categoryError(error.message) };
+    return done(["/routines", "/dashboard"], "Kategori disimpan.");
+  } catch (e) {
+    return err(e);
+  }
+}
+
+export async function deleteCategory(id: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await session();
+    const { error } = await supabase.from("categories").delete().eq("id", id);
+    if (error) return { ok: false, error: categoryError(error.message) };
+    return done(["/routines", "/dashboard"], "Kategori dihapus. Jadwal tetapnya kini tanpa kategori.");
   } catch (e) {
     return err(e);
   }

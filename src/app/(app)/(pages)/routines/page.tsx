@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { loadProfile, loadSkips } from "@/lib/data";
+import { loadCategories, loadProfile, loadSkips } from "@/lib/data";
 import { fixedOccurrences, overlaps, toInterval } from "@/lib/engine/core";
 import { getUser } from "@/lib/supabase/server";
 import { DAY, fmtStamp, fmtTime, localDate, nowMs } from "@/lib/time";
@@ -14,7 +14,7 @@ export default async function RoutinesPage() {
   if (!user) return null;
   const profile = await loadProfile(supabase, user.id);
   const now = nowMs();
-  const [{ data: fixed }, { data: blocks }, { data: sudden }, skips] = await Promise.all([
+  const [{ data: fixed }, { data: blocks }, { data: sudden }, skips, cats] = await Promise.all([
     supabase.from("fixed_schedules").select("*").order("start_time"),
     supabase
       .from("schedule_blocks")
@@ -25,6 +25,7 @@ export default async function RoutinesPage() {
       .lt("start_time", new Date(now + 7 * DAY).toISOString()),
     supabase.from("sudden_events").select("start_time,end_time,override_fixed").gte("end_time", new Date(now).toISOString()),
     loadSkips(supabase, now - DAY, now + 60 * DAY),
+    loadCategories(supabase),
   ]);
 
   // Blok tugas yang kini bertabrakan dengan jadwal tetap (mis. setelah rutinitas baru ditambahkan).
@@ -46,6 +47,8 @@ export default async function RoutinesPage() {
         conflicts={conflicts}
         skips={skips}
         today={localDate(now, profile.timezone)}
+        categories={cats.categories}
+        categoriesReady={cats.ready}
       />
     </>
   );

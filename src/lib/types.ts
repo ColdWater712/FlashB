@@ -27,7 +27,19 @@ export interface FixedSchedule {
   is_recurring: boolean;
   specific_date: string | null; // "YYYY-MM-DD"
   is_active: boolean;
+  /** Kategori (null = tanpa kategori; juga null bila migrasi 0004 belum dijalankan). */
+  category_id?: string | null;
 }
+
+/** Kategori jadwal tetap: bawaan (Kuliah, Kerja, ...) atau buatan pengguna. */
+export interface Category {
+  id: string;
+  name: string;
+  color: string; // #rrggbb
+}
+
+/** Pilihan warna kategori. Merah, kuning, hijau, dan biru utama sengaja tidak dipakai karena punya arti status. */
+export const CATEGORY_COLORS = ["#7c8cff", "#3cbfae", "#9d8cff", "#a3c95a", "#e879b9", "#4cc3e8", "#c9a27a", "#8a929d"];
 
 /** Libur sekali: satu kemunculan jadwal tetap pada tanggal tertentu dikosongkan. */
 export interface FixedSkip {
@@ -99,6 +111,7 @@ export interface FixedOccurrence {
   title: string;
   /** Tanggal lokal kemunculan (YYYY-MM-DD). */
   date: string;
+  categoryId?: string | null;
   start: number;
   end: number;
 }
