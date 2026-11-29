@@ -6,8 +6,9 @@ import { Dashboard } from "@/components/dashboard/dashboard";
 import { isAiConfigured } from "@/lib/ai";
 import { loadCategories, loadLatestLog, loadState } from "@/lib/data";
 import { fixedOccurrences, skippedOccurrences } from "@/lib/engine/core";
+import { requestNow } from "@/lib/request-time";
 import { getUser } from "@/lib/supabase/server";
-import { addDays, isDateString, localDate, nowMs, zonedToUtc } from "@/lib/time";
+import { addDays, isDateString, localDate, zonedToUtc } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -30,7 +31,7 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
 
   const { data: prof } = await supabase.from("profiles").select("timezone").eq("id", user.id).maybeSingle();
   const tz = prof?.timezone ?? "Asia/Jakarta";
-  const now = nowMs();
+  const now = await requestNow();
   const today = localDate(now, tz);
   const start = isDateString(params.start) ? params.start : today;
   const days = params.view === "1" ? 1 : 7;

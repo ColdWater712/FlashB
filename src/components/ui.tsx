@@ -71,7 +71,11 @@ export function Modal({ open, onClose, title, children, width = 480 }: { open: b
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // Fokus ke kolom isian pertama (bukan tombol tutup) agar bisa langsung mengetik.
+      d.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return (

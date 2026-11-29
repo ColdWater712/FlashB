@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { loadCategories, loadProfile, loadSkips } from "@/lib/data";
 import { fixedOccurrences, overlaps, toInterval } from "@/lib/engine/core";
+import { requestNow } from "@/lib/request-time";
 import { getUser } from "@/lib/supabase/server";
-import { DAY, fmtStamp, fmtTime, localDate, nowMs } from "@/lib/time";
+import { DAY, fmtStamp, fmtTime, localDate } from "@/lib/time";
 import type { FixedSchedule, ScheduleBlock } from "@/lib/types";
 import { RoutinesClient } from "./routines-client";
 
@@ -13,7 +14,7 @@ export default async function RoutinesPage() {
   const { supabase, user } = await getUser();
   if (!user) return null;
   const profile = await loadProfile(supabase, user.id);
-  const now = nowMs();
+  const now = await requestNow();
   const [{ data: fixed }, { data: blocks }, { data: sudden }, skips, cats] = await Promise.all([
     supabase.from("fixed_schedules").select("*").order("start_time"),
     supabase

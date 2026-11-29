@@ -5,8 +5,9 @@ import { useState, useTransition } from "react";
 import { IconAlert, IconCalendarOff, IconPlus, IconUndo } from "@/components/icons";
 import { CategoryDot, CategoryManager, CategoryPicker } from "@/components/category-picker";
 import { Button, Field, inputClass, Modal, Notice, Toast } from "@/components/ui";
-import { addDays, dayOfWeek, fmtDayLong, parseHM } from "@/lib/time";
+import { addDays, dayOfWeek, fmtDayLong, hm, parseHM } from "@/lib/time";
 import type { Category, FixedSchedule, FixedSkip, Profile } from "@/lib/types";
+import { WeekTimetable, type Draft } from "./week-timetable";
 import { deleteRoutine, restoreOccurrence, saveRhythm, saveRoutine, skipOccurrence, toggleRoutine, type ActionResult } from "../actions";
 
 const DAYS = [
@@ -58,6 +59,10 @@ export function RoutinesClient({
   const [categories, setCategories] = useState(initialCategories);
   const catById = new Map(categories.map((c) => [c.id, c]));
   const [editing, setEditing] = useState<FixedSchedule | "new" | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // Perubahan jam lewat seret ditampilkan langsung, lalu disimpan di server.
+  const [moved, setMoved] = useState<Record<string, Partial<FixedSchedule>>>({});
+  const view = routines.map((r) => (moved[r.id] ? { ...r, ...moved[r.id] } : r));
   const [toast, setToast] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
 
@@ -72,7 +77,23 @@ export function RoutinesClient({
     .filter((x) => x.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((skip) => ({ skip, routine: byId.get(skip.fixed_schedule_id) }));
-  const weekly = DAYS.map((day) => ({ ...day, items: routines.filter((r) => r.is_recurring && r.day_of_week === day.d) }));
+  function changeTime(r: FixedSchedule, day: number, startMin: number, endMin: number) {
+    const patch = { day_of_week: day, start_time: hm(startMin), end_time: hm(endMin) };
+    if (patch.day_of_week === r.day_of_week && patch.start_time === r.start_time && patch.end_time === r.end_time) return;
+    setMoved((m) => ({ ...m, [r.id]: patch }));
+    start(async () => {
+      const res = await saveRoutine({ id: r.id, title: r.title, kind: "weekly", days: [day], start_time: patch.start_time, end_time: patch.end_time });
+      if (!res.ok) {
+        setMoved((m) => {
+          const next = { ...m };
+          delete next[r.id];
+          return next;
+        });
+        setToast(res);
+      } else setToast({ ok: true, message: `"${r.title}" dipindah ke ${DAYS.find((d) => d.d === day)?.long} ${patch.start_time}–${patch.end_time}.` });
+    });
+  }
+
   const dated = routines.filter((r) => !r.is_recurring).sort((a, b) => (a.specific_date ?? "").localeCompare(b.specific_date ?? ""));
 
   return (
@@ -83,7 +104,13 @@ export function RoutinesClient({
             <h2 id="weekly-title" className="text-[15px] font-semibold">
               Jadwal tetap mingguan
             </h2>
-            <Button variant="primary" onClick={() => setEditing("new")}>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setDraft(null);
+                setEditing("new");
+              }}
+            >
               <IconPlus size={15} /> Tambah jadwal tetap
             </Button>
           </div>
@@ -107,19 +134,21 @@ export function RoutinesClient({
             </Notice>
           )}
 
-          <div className="overflow-hidden rounded-[var(--radius-card)] border border-hairline">
-            {weekly.map((day, i) => (
-              <div key={day.d} className={`grid grid-cols-[88px_minmax(0,1fr)] ${i ? "border-t border-hairline" : ""}`}>
-                <div className="bg-surface px-3 py-3 text-[13.5px] font-medium text-slate">{day.long}</div>
-                <div className="flex flex-wrap gap-2 px-3 py-2.5">
-                  {day.items.length === 0 && <span className="py-1 text-[13px] text-faint">Kosong</span>}
-                  {day.items.map((r) => (
-                    <RoutineChip key={r.id} r={r} category={r.category_id ? catById.get(r.category_id) : undefined} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="text-[13px] text-slate-soft">
+            Seret di kolom hari untuk menambah jadwal (seret ke samping untuk beberapa hari sekaligus). Seret blok untuk memindah, tarik tepi bawahnya untuk mengubah durasi, klik blok untuk mengubah nama, kategori, atau menonaktifkan. Di layar sentuh, ketuk slot kosong untuk menambah.
+          </p>
+          <WeekTimetable
+            routines={view}
+            categories={catById}
+            wakeMin={parseHM(rhythm.wake_time)}
+            sleepMin={parseHM(rhythm.sleep_time)}
+            onCreate={(d) => {
+              setDraft(d);
+              setEditing("new");
+            }}
+            onEdit={(r) => setEditing(r)}
+            onChangeTime={changeTime}
+          />
 
           <h2 className="pt-2 text-[15px] font-semibold">Tanggal tertentu</h2>
           {dated.length === 0 ? (
@@ -177,7 +206,13 @@ export function RoutinesClient({
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Tambah jadwal tetap" : "Ubah jadwal tetap"}>
         {editing !== null && (
           <RoutineForm
+            key={editing === "new" ? `new-${draft?.days.join("")}-${draft?.start}-${draft?.end}` : editing.id}
             routine={editing === "new" ? null : editing}
+            draft={editing === "new" ? draft : null}
+            onToggleActive={(r, v) => {
+              setEditing(null);
+              run(() => toggleRoutine(r.id, v));
+            }}
             today={today}
             skips={skips}
             categories={categoriesReady ? categories : null}
@@ -252,7 +287,11 @@ function RoutineForm({
   skips,
   categories,
   onCategoryCreated,
+  draft,
+  onToggleActive,
 }: {
+  draft: Draft | null;
+  onToggleActive: (r: FixedSchedule, active: boolean) => void;
   routine: FixedSchedule | null;
   onClose: () => void;
   onDone: (r: ActionResult) => void;
@@ -265,7 +304,7 @@ function RoutineForm({
   const [categoryId, setCategoryId] = useState<string | null>(routine?.category_id ?? null);
   const skipped = new Set(skips.filter((x) => x.fixed_schedule_id === routine?.id).map((x) => x.date));
   const [kind, setKind] = useState<"weekly" | "date">(routine && !routine.is_recurring ? "date" : "weekly");
-  const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : [1, 2, 3, 4, 5]);
+  const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : (draft?.days ?? [1, 2, 3, 4, 5]));
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -349,12 +388,21 @@ function RoutineForm({
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Mulai">
-            <input name="start" type="time" step={300} defaultValue={routine?.start_time ?? "08:00"} className={`${inputClass} tabular`} />
+            <input name="start" type="time" step={300} defaultValue={routine?.start_time ?? draft?.start ?? "08:00"} className={`${inputClass} tabular`} />
           </Field>
           <Field label="Selesai">
-            <input name="end" type="time" step={300} defaultValue={routine?.end_time ?? "10:00"} className={`${inputClass} tabular`} />
+            <input name="end" type="time" step={300} defaultValue={routine?.end_time ?? draft?.end ?? "10:00"} className={`${inputClass} tabular`} />
           </Field>
         </div>
+        {routine && (
+          <label className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-hairline px-3 py-2.5 text-[13.5px]">
+            <span>
+              <span className="font-medium">Aktif</span>
+              <span className="block text-[12.5px] text-slate-soft">Nonaktifkan sementara, mis. saat libur semester, tanpa menghapus.</span>
+            </span>
+            <Switch checked={routine.is_active} onChange={(v) => onToggleActive(routine, v)} label={routine.is_active ? "Nonaktifkan" : "Aktifkan"} />
+          </label>
+        )}
         {routine && routine.is_active && nextDates(routine, today, 4).length > 0 && (
           <fieldset className="rounded-[var(--radius-control)] border border-hairline px-3 py-3">
             <legend className="px-1 text-[13px] font-medium">Kosongkan sekali</legend>
