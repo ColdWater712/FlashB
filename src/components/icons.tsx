@@ -148,3 +148,18 @@ export const IconCalendarOff = (p: IconProps) => (
     <path d="M4.2 4.2A2 2 0 0 0 3 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 1.8-1.2M21 15.5V7a2 2 0 0 0-2-2h-8.5M3 10h7M21 10h-5.5M16 3v4M8 3v1M2 2l20 20" />
   </Icon>
 );
+
+export const IconPencil = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    <path d="m15 5 4 4" />
+  </Icon>
+);
+
+export const IconTrash = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </Icon>
+);

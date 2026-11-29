@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { createCategory, deleteCategory, updateCategory } from "@/app/(app)/(pages)/actions";
 import { CATEGORY_COLORS, type Category } from "@/lib/types";
-import { IconCheck, IconPlus, IconX } from "./icons";
+import { IconCheck, IconPencil, IconPlus, IconTrash } from "./icons";
 import { Button, Notice } from "./ui";
 
 export function CategoryDot({ color, size = 8 }: { color: string; size?: number }) {
@@ -203,14 +203,24 @@ export function CategoryManager({ categories, onChange }: { categories: Category
               />
             </li>
           ) : (
-            <li key={c.id} className="group flex items-center gap-2 rounded-[6px] px-2 py-1.5 hover:bg-surface-hover">
+            <li key={c.id} className="group flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 hover:bg-surface-hover">
               <CategoryDot color={c.color} size={10} />
-              <button type="button" onClick={() => setEditing(c.id)} className="min-w-0 flex-1 truncate text-left text-[13.5px] hover:underline" title="Ubah nama atau warna">
+              <button type="button" onClick={() => setEditing(c.id)} className="min-w-0 flex-1 truncate text-left text-[13px] text-ink" title="Ubah nama atau warna">
                 {c.name}
               </button>
               <button
                 type="button"
+                onClick={() => setEditing(c.id)}
+                title="Ubah"
+                aria-label={`Ubah kategori ${c.name}`}
+                className="grid size-7 place-items-center rounded-[6px] text-slate-soft opacity-100 transition-colors hover:bg-hairline-soft hover:text-ink sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+              >
+                <IconPencil size={14} />
+              </button>
+              <button
+                type="button"
                 disabled={pending}
+                title="Hapus"
                 aria-label={`Hapus kategori ${c.name}`}
                 onClick={() => {
                   if (!confirm(`Hapus kategori "${c.name}"? Jadwal tetap di dalamnya tidak dihapus, hanya menjadi tanpa kategori.`)) return;
@@ -223,9 +233,9 @@ export function CategoryManager({ categories, onChange }: { categories: Category
                     );
                   });
                 }}
-                className="grid size-7 place-items-center rounded-[6px] text-slate-soft opacity-100 hover:bg-red-tint hover:text-red-deep sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                className="grid size-7 place-items-center rounded-[6px] text-slate-soft opacity-100 transition-colors hover:bg-red-tint hover:text-red-deep sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
               >
-                <IconX size={13} />
+                <IconTrash size={14} />
               </button>
             </li>
           ),

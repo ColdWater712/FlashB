@@ -6,7 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import { CategoryDot } from "@/components/category-picker";
 import { httpApi } from "@/components/dashboard/api";
 import { TaskModal } from "@/components/dashboard/task-modal";
-import { IconAlert, IconCheck, IconPlus, IconWand, IconX } from "@/components/icons";
+import { IconAlert, IconCheck, IconPencil, IconPlus, IconTrash, IconWand } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Button, Toast } from "@/components/ui";
 import { urgency } from "@/lib/engine/core";
@@ -195,17 +195,25 @@ export function TasksClient({
                         <td className="hidden px-2 py-2.5 lg:table-cell">
                           <StatusLabel s={s} />
                         </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <span className="inline-flex gap-1 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                            <button onClick={() => setModal(t)} className="rounded-[6px] px-2 py-1 text-[12.5px] text-slate hover:bg-surface-hover hover:text-ink">
-                              Ubah
+                        <td className="px-3 py-2 text-right">
+                          <span className="inline-flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => setModal(t)}
+                              title="Ubah"
+                              aria-label={`Ubah ${t.title}`}
+                              className="grid size-8 place-items-center rounded-[6px] text-slate transition-colors hover:bg-surface-hover hover:text-ink"
+                            >
+                              <IconPencil size={15} />
                             </button>
                             <button
+                              type="button"
                               onClick={() => confirm(`Hapus "${t.title}" beserta blok jadwalnya? Tindakan ini tidak bisa dibatalkan.`) && act(() => deleteTask(t.id))}
-                              className="rounded-[6px] px-2 py-1 text-[12.5px] text-slate hover:bg-red-tint hover:text-red-deep"
+                              title="Hapus"
                               aria-label={`Hapus ${t.title}`}
+                              className="grid size-8 place-items-center rounded-[6px] text-slate transition-colors hover:bg-red-tint hover:text-red-deep"
                             >
-                              <IconX size={14} />
+                              <IconTrash size={15} />
                             </button>
                           </span>
                         </td>
