@@ -7,11 +7,11 @@ import { signOut } from "@/app/login/actions";
 import { IconCalendar, IconHistory, IconList, IconLogout, IconMenu, IconRepeat, IconSettings, IconX, Logo } from "./icons";
 
 const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: IconCalendar },
-  { href: "/tasks", label: "Tugas", icon: IconList },
-  { href: "/routines", label: "Jadwal Tetap", icon: IconRepeat },
-  { href: "/history", label: "Riwayat", icon: IconHistory },
-  { href: "/settings", label: "Pengaturan", icon: IconSettings },
+  { href: "/dashboard", label: "Dashboard", shortLabel: "Jadwal", icon: IconCalendar },
+  { href: "/tasks", label: "Tugas", shortLabel: "Tugas", icon: IconList },
+  { href: "/routines", label: "Jadwal Tetap", shortLabel: "Tetap", icon: IconRepeat },
+  { href: "/history", label: "Riwayat", shortLabel: "Riwayat", icon: IconHistory },
+  { href: "/settings", label: "Pengaturan", shortLabel: "Akun", icon: IconSettings },
 ];
 
 export function AppShell({
@@ -88,6 +88,27 @@ export function AppShell({
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileMenuContext.Provider value={() => setOpen(true)}>{children}</MobileMenuContext.Provider>
+        <nav aria-label="Navigasi ponsel" className="pb-safe shrink-0 border-t border-hairline bg-mist lg:hidden">
+          <ul className="grid grid-cols-5">
+            {NAV.map(({ href, shortLabel, icon: I }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] transition-colors ${
+                      active ? "font-semibold text-blue-deep" : "text-slate-soft active:text-ink"
+                    }`}
+                  >
+                    <I size={19} />
+                    <span className="truncate">{shortLabel}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
     </div>
   );

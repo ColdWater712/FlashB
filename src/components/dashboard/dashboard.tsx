@@ -38,11 +38,13 @@ export function Dashboard({
   api = httpApi,
   onNavigate,
   autoGenerate = false,
+  explicitView = false,
 }: {
   data: DashboardData;
   api?: DashboardApi;
   onNavigate?: (start: string, days: number) => void;
   autoGenerate?: boolean;
+  explicitView?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -80,6 +82,17 @@ export function Dashboard({
 
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
   const navigate = (s: string, d: number) => (onNavigate ? onNavigate(s, d) : startTransition(() => router.push(`/dashboard?start=${s}&view=${d}`)));
+
+  // Di layar ponsel (< 640px), default ke tampilan 1 hari kecuali pengguna secara eksplisit memilih 7 hari.
+  const mobileDefaulted = useRef(false);
+  useEffect(() => {
+    if (explicitView || days === 1 || mobileDefaulted.current) return;
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) {
+      mobileDefaulted.current = true;
+      if (onNavigate) onNavigate(start, 1);
+      else startTransition(() => router.replace(`/dashboard?start=${start}&view=1`));
+    }
+  }, [explicitView, days, start, onNavigate, router]);
 
   // Rentang jam grid: dari jam bangun sampai jam tidur (dibulatkan ke jam penuh).
   const dayStartMin = Math.floor(parseHM(profile.wake_time) / 60) * 60;
@@ -312,6 +325,37 @@ export function Dashboard({
         </div>
       </header>
 
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-mist/60 px-3 py-1.5 md:hidden">
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" aria-label={days === 1 ? "Hari sebelumnya" : "Minggu sebelumnya"} onClick={() => navigate(addDays(start, -days), days)}>
+            <IconChevronLeft />
+          </Button>
+          <Button size="sm" onClick={() => navigate(today, days)} disabled={start === today}>
+            Hari ini
+          </Button>
+          <Button size="sm" variant="ghost" aria-label={days === 1 ? "Hari berikutnya" : "Minggu berikutnya"} onClick={() => navigate(addDays(start, days), days)}>
+            <IconChevronRight />
+          </Button>
+        </div>
+        <div className="flex items-center gap-1.5 sm:hidden">
+          <div role="group" aria-label="Rentang tampilan" className="flex rounded-[var(--radius-control)] border border-hairline p-0.5">
+            {[1, 7].map((d) => (
+              <button
+                key={d}
+                aria-pressed={days === d}
+                onClick={() => navigate(start, d)}
+                className={`h-7 rounded-[6px] px-2 text-[12px] font-medium transition-colors ${days === d ? "bg-blue-tint text-blue-deep" : "text-slate"}`}
+              >
+                {d}H
+              </button>
+            ))}
+          </div>
+          <Button size="sm" variant="primary" onClick={() => setTaskOpen(true)} aria-label="Tambah tugas">
+            <IconPlus size={14} /> Tugas
+          </Button>
+        </div>
+      </div>
+
       <div className={`flex min-h-0 flex-1 flex-col transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending}>
         <WeekGrid
           tz={tz}
@@ -326,7 +370,7 @@ export function Dashboard({
         />
       </div>
 
-      <footer className="flex min-h-16 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-mist px-3 py-2.5 sm:px-5">
+      <footer className={`${log ? "flex" : "hidden sm:flex"} min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-mist px-3 py-2 sm:min-h-16 sm:px-5 sm:py-2.5`}>
         {log ? (
           <>
             <p className="min-w-0 flex-1 text-[13.5px] leading-snug">
@@ -520,10 +564,21 @@ function BlockPopover({
   const y = Math.min(Math.max(8, rect.top), window.innerHeight - 260);
   const isTask = block?.block_type === "TASK";
 
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
+
   return (
     <>
-      <button className="fixed inset-0 z-40 cursor-default" aria-label="Tutup detail" onClick={onClose} />
-      <div role="dialog" aria-label={item.title} className="fixed z-50 rounded-[var(--radius-card)] border border-hairline bg-surface p-3.5 shadow-[var(--shadow-pop)]" style={{ left: x, top: y, width }}>
+      <button className="fixed inset-0 z-40 cursor-default bg-black/50 sm:bg-transparent" aria-label="Tutup detail" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-label={item.title}
+        className={
+          isMobile
+            ? "sheet-up pb-safe fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-[16px] border-t border-hairline bg-surface p-4 shadow-[var(--shadow-pop)]"
+            : "fixed z-50 rounded-[var(--radius-card)] border border-hairline bg-surface p-3.5 shadow-[var(--shadow-pop)]"
+        }
+        style={isMobile ? undefined : { left: x, top: y, width }}
+      >
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-[14.5px] font-semibold leading-snug">{item.title}</h3>
           <button onClick={onClose} aria-label="Tutup" className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-[6px] text-slate hover:bg-hairline-soft">

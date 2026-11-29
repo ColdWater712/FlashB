@@ -43,6 +43,7 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
   return (
     <Dashboard
       autoGenerate={params.autogen === "1"}
+      explicitView={params.view === "1" || params.view === "7"}
       data={{
         user: { name: state.profile.name || (user.user_metadata?.name as string) || "", email: user.email ?? "" },
         profile: state.profile,

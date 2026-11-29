@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { IconAlert, IconCheck } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { PwaInstallSection } from "@/components/pwa-register";
 import { Button, Field, inputClass, Notice, Toast } from "@/components/ui";
 import type { Profile } from "@/lib/types";
 import { resetWeek, saveSettings } from "../actions";
@@ -153,6 +154,8 @@ export function SettingsClient({ profile, email, providers }: { profile: Profile
               Simpan pengaturan
             </Button>
           </div>
+
+          <PwaInstallSection />
 
           <section aria-labelledby="s-danger" className="rounded-[var(--radius-card)] border border-red/60 p-4">
             <h2 id="s-danger" className="text-[15px] font-semibold text-red-deep">

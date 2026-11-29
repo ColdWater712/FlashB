@@ -124,7 +124,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-      {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-hairline px-5 py-3">{footer}</div>}
+      {footer && <div className="pb-safe flex shrink-0 flex-wrap justify-end gap-2 border-t border-hairline px-5 py-3">{footer}</div>}
     </aside>
   );
 }
@@ -138,7 +138,7 @@ export function Toast({ tone, text, onClose }: { tone: "ok" | "error"; text: str
   return (
     <div
       role="status"
-      className="drawer-in fixed bottom-6 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-4 py-2.5 text-[13.5px] text-ink shadow-[var(--shadow-pop)]"
+      className="drawer-in fixed bottom-20 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-4 py-2.5 text-[13.5px] text-ink shadow-[var(--shadow-pop)] lg:bottom-6"
     >
       {tone === "error" && <IconAlertSmall />}
       {text}
