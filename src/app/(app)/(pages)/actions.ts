@@ -188,7 +188,7 @@ const settingsSchema = z.object({
   name: z.string().trim().max(80),
   timezone: z.string().min(3).max(64),
   buffer_minutes: z.number().int().min(0).max(60),
-  ai_mode: z.enum(["AUTO", "GEMINI", "OFFLINE"]),
+  ai_mode: z.enum(["AUTO", "GEMINI", "OFFLINE"]).default("AUTO"),
 });
 
 export async function saveSettings(input: z.input<typeof settingsSchema>): Promise<ActionResult> {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "flashb-shell-v1";
+const CACHE_NAME = "flashb-shell-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
@@ -55,4 +55,45 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Tampilkan pop-up notifikasi saat push diterima dari server FlashB.
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+  let data = { title: "FlashB", body: "Ada pengingat jadwal Anda.", url: "/dashboard", tag: "flashb-reminder" };
+  try {
+    const parsed = event.data.json();
+    data = { ...data, ...parsed };
+  } catch {
+    data.body = event.data.text() || data.body;
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: data.tag,
+      renotify: true,
+      vibrate: [120, 60, 120],
+      data: { url: data.url || "/dashboard" },
+    }),
+  );
+});
+
+// Fokuskan tab FlashB yang sudah terbuka atau buka /dashboard saat notifikasi diketuk.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "/dashboard";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ("focus" in client && client.url.includes(self.location.origin)) {
+          if ("navigate" in client) client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    }),
+  );
 });
