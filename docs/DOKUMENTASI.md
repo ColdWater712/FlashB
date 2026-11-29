@@ -4,7 +4,7 @@ Asisten penjadwalan adaptif 1–7 hari untuk mahasiswa dan pekerja muda. FlashB 
 
 Dokumen ini mencakup seluruh perjalanan proyek: dari rancangan awal (DPPL), keputusan yang diambil sepanjang jalan, cara kerja setiap bagian, tech stack, cara setup, sampai apa yang belum dibangun.
 
-> Status per 29 November 2026, commit `d1f375f` di `main`.
+> Status per 29 November 2026, commit `4436f53` di `main`.
 
 ## Daftar isi
 
@@ -34,7 +34,7 @@ Dokumen ini mencakup seluruh perjalanan proyek: dari rancangan awal (DPPL), kepu
 | **Pengguna** | Mahasiswa dan pekerja muda dengan rutinitas tetap (kuliah, kerja, ibadah, olahraga) plus tugas fleksibel berdurasi dan berdeadline |
 | **Masalah inti** | Minggu yang sudah tersusun rusak oleh kegiatan mendadak (rapat dosen, rapat tim) |
 | **Mekanisme pembeda** | Mesin deterministik menghitung semua jam; AI hanya memahami teks bebas dan menjelaskan perubahan. Setiap pergeseran dipratinjau sebelum-sesudah dan bisa di-Undo |
-| **Platform** | Web (desktop dan ponsel), bahasa Indonesia, tema gelap |
+| **Platform** | Web & PWA (desktop dan ponsel, dapat dipasang ke layar utama), bahasa Indonesia, tema gelap |
 | **Akun** | Multi-pengguna dengan login (Supabase Auth), data tiap pengguna terisolasi oleh Row Level Security |
 | **Repositori** | https://github.com/ColdWater712/FlashB |
 
@@ -83,6 +83,9 @@ Keputusan lanjutan:
 | `41854a8` | Kategori jadwal tetap, bawaan dan buatan sendiri (migrasi 0004) |
 | `9d5d6cd` | Timetable mingguan seret-untuk-buat/pindah/ubah durasi; perbaikan peringatan prerender Next 16 |
 | `d1f375f` | Sub-halaman nonaktifkan tanggal tertentu dengan kalender yang hanya bisa memilih hari jadwal itu |
+| `0728c21` | Dokumentasi lengkap proyek (`docs/DOKUMENTASI.md`) |
+| `0ff2c24` | Dukungan PWA (manifest, ikon PNG, service worker, halaman `/offline`, panduan pasang di Pengaturan) dan optimasi ponsel (bottom navigation bar, safe-area, default 1 hari, bottom sheet) |
+| `4436f53` | Endpoint `GET /api/health` ringan untuk ping Supabase dan workflow GitHub Actions keep-alive tiap 3 hari |
 
 Catatan penting dari perjalanan ini:
 
@@ -90,6 +93,7 @@ Catatan penting dari perjalanan ini:
 - **Model Groq.** `llama-3.3-70b-versatile` sudah tidak tersedia di akun Groq pemilik, diganti `openai/gpt-oss-120b`. Pengujian pertama salah memetakan "Selasa" ke tanggal; prompt lalu diberi kalender 8 hari ke depan.
 - **Izin tabel.** Proyek Supabase baru tidak otomatis memberi akses Data API ke tabel baru, sehingga perlu migrasi 0002 (grants).
 - **"Libur sekali" → "Nonaktif".** Tombol libur sekali di form diganti sub-halaman khusus dengan kalender, atas permintaan pemilik proyek.
+- **Akses di ponsel & 24 jam gratis.** Pemilik proyek memilih jalur **PWA** agar FlashB bisa dipasang di layar utama HP dengan satu codebase, dipadukan dengan hosting Vercel (serverless bangun < 1 detik, tanpa cold start 30–60 detik seperti Render) dan ping keep-alive tiap 3 hari agar Supabase free tier tidak di-*pause*.
 
 ---
 
@@ -195,11 +199,13 @@ Buka http://localhost:3000. Tanpa sesi Anda diarahkan ke `/login`; setelah dafta
 
 Halaman ini mengembalikan 404 di build produksi. Penyimpanan di pratinjau sengaja gagal (tidak ada sesi) dan perubahannya dikembalikan.
 
-### 4.5 Deploy ke Vercel (belum dilakukan)
+### 4.5 Deploy ke Vercel (siap dilakukan)
 
-1. Impor repositori di Vercel, isi variabel lingkungan yang sama.
-2. Tambahkan domain produksi (`https://<domain>/auth/callback`) ke Redirect URLs Supabase dan ganti Site URL.
-3. Rute `/dev-preview` otomatis 404 di produksi.
+1. Impor repositori di Vercel, isi variabel lingkungan yang sama dengan `.env.local` (wajib: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; opsional: `GROQ_API_KEY`, `GEMINI_API_KEY`, `GROQ_MODEL`, `GEMINI_MODEL`).
+2. Tambahkan domain produksi (`https://<domain>/auth/callback`) ke Redirect URLs Supabase dan ganti Site URL ke `https://<domain>`.
+3. Untuk menjaga Supabase free tier tetap aktif 24/7 (mencegah auto-pause setelah 7 hari tanpa aktivitas), buka GitHub repo → **Settings → Secrets and variables → Actions → tab Variables**, lalu tambahkan variabel `APP_URL` berisi `https://<domain>`. Workflow `.github/workflows/keep-alive.yml` akan otomatis memanggil `/api/health` setiap 3 hari sekali.
+4. Rute `/dev-preview` otomatis 404 di produksi.
+5. Setelah live di HTTPS, buka dari HP untuk memasang PWA: di Android (Chrome/Edge) buka **Pengaturan → Pasang FlashB di perangkat ini**; di iPhone (Safari) ketuk **Bagikan → Tambahkan ke Layar Utama**.
 
 ---
 
@@ -232,7 +238,9 @@ flowchart LR
 src/
   proxy.ts                      Sesi Supabase + redirect (Next 16 "proxy" = middleware)
   app/
-    layout.tsx, globals.css     Root layout, token tema gelap
+    layout.tsx, globals.css     Root layout, viewport/PWA metadata, safe-area & token tema gelap
+    manifest.ts                 Web App Manifest (/manifest.webmanifest)
+    offline/page.tsx            Halaman fallback saat perangkat offline
     page.tsx                    Redirect ke /dashboard
     login/                      Masuk/daftar (actions.ts, auth-form.tsx, showcase.tsx = video + demo)
     auth/callback/route.ts      Tukar kode konfirmasi email menjadi sesi
@@ -244,10 +252,11 @@ src/
       routines/                 Jadwal Tetap (timetable, form, kategori)
         [id]/nonaktif/          Sub-halaman nonaktifkan tanggal
       tasks/  history/  settings/
-    api/                        Route handlers REST (lihat §10)
+    api/                        Route handlers REST (lihat §10, termasuk /api/health)
     dev-preview/                Pratinjau dengan data contoh (dev saja)
   components/
-    app-shell.tsx               Sidebar, navigasi, menu ponsel
+    app-shell.tsx               Sidebar desktop, drawer & bottom navigation bar ponsel
+    pwa-register.tsx            Registrasi service worker & kartu pasang PWA di Pengaturan
     ui.tsx                      Button, Field, Modal (<dialog>), Drawer, Notice, Toast
     category-picker.tsx         Pilih/buat/kelola kategori
     dashboard/                  Dashboard, grid minggu, panel kegiatan mendadak, modal tugas, klien API
@@ -261,16 +270,20 @@ src/
     types.ts                    Tipe domain
     supabase/server.ts          Klien Supabase server
     request-time.ts             Waktu sekarang setelah connection() (aturan Next 16)
+.github/workflows/              keep-alive.yml (ping /api/health tiap 3 hari)
 supabase/migrations/            0001–0004
 scripts/engine-check.ts         Uji skenario mesin
 docs/DOKUMENTASI.md             Dokumen ini
-public/media/                   Video login + SOURCES.md
+public/
+  icons/                        Ikon PWA (192, 512, maskable-512, apple-touch-icon)
+  media/                        Video login + SOURCES.md
+  sw.js                         Service worker PWA (network-first navigasi + fallback /offline)
 ```
 
 ### 5.3 Autentikasi dan proteksi rute
 
-1. `proxy.ts` berjalan di setiap permintaan (kecuali aset statis), membuat klien Supabase dari cookie, memanggil `auth.getUser()` untuk menyegarkan sesi.
-2. Tanpa pengguna dan bukan rute publik (`/login`, `/auth/*`, `/dev-preview` saat dev) → redirect ke `/login?next=…`.
+1. `proxy.ts` berjalan di setiap permintaan (kecuali aset statis, `/manifest.webmanifest`, dan `/sw.js`), membuat klien Supabase dari cookie, memanggil `auth.getUser()` untuk menyegarkan sesi.
+2. Tanpa pengguna dan bukan rute publik (`/login`, `/auth/*`, `/offline`, `/dev-preview` saat dev) → redirect ke `/login?next=…`.
 3. Pengguna yang sudah masuk membuka `/login` → redirect ke `/dashboard`.
 4. Bila Supabase belum dikonfigurasi, semua rute kecuali `/login` diarahkan ke `/login`, yang menampilkan petunjuk setup.
 5. Halaman tetap memeriksa ulang sesi di server (proxy hanya pemeriksaan optimistis).
@@ -454,14 +467,14 @@ Tampil sekali untuk pengguna baru (Dashboard mengarahkan ke sini bila `onboarded
 
 ### 9.3 Dashboard (`/dashboard`)
 
-- **Grid 1 atau 7 hari** (`?start=YYYY-MM-DD&view=1|7`), jam dari bangun sampai tidur, garis waktu sekarang, jumlah jam kosong per hari ("Sudah lewat" untuk hari lampau).
+- **Grid 1 atau 7 hari** (`?start=YYYY-MM-DD&view=1|7`), jam dari bangun sampai tidur, garis waktu sekarang, jumlah jam kosong per hari ("Sudah lewat" untuk hari lampau). Di layar ponsel (`< 640 px`), tampilan otomatis memakai mode **1 hari** secara default (tetap bisa diganti ke 7 hari), dilengkapi sub-bar navigasi hari (`<`, `Hari ini`, `>`), tombol cepat `1H`/`7H`, dan `+ Tugas`.
 - **Warna blok**: jadwal tetap abu-abu (dengan titik warna kategori), tugas biru, mendadak merah, baru dipindah kuning (36 jam setelah penyesuaian), selesai dicoret, nonaktif bergaris putus-putus.
-- **Daftar target** di sidebar, diurutkan urgensi, dengan status Terjadwal / Belum dijadwalkan / Deadline terancam.
+- **Daftar target** di sidebar (di ponsel dibuka lewat tombol menu), diurutkan urgensi, dengan status Terjadwal / Belum dijadwalkan / Deadline terancam.
 - **+ Tambah tugas**: modal judul, durasi, prioritas, deadline, boleh dipecah + durasi minimal, catatan.
 - **Susun jadwal otomatis**: panel kanan dengan daftar usulan; usulan tampil bergaris putus-putus di grid sebelum diterapkan.
 - **Kegiatan mendadak** (tombol merah, selalu terlihat): Form cepat atau Ketik bebas (AI) → Analisis dampak → pratinjau: blok lama sebagai bayangan, posisi baru kuning, status deadline, penjelasan, saran bila terancam → Terapkan.
-- **Klik blok**: popover dengan aksi blok (§7.8); untuk jadwal tetap: kategori, **Nonaktifkan tanggal ini**, dan **Pilih tanggal lain di kalender**; untuk tanggal nonaktif: **Aktifkan lagi**.
-- **Strip bawah**: ringkasan penyesuaian terakhir, **Lihat perubahan**, **Undo**.
+- **Klik blok**: popover (tampil sebagai **bottom sheet** di ponsel) dengan aksi blok (§7.8); untuk jadwal tetap: kategori, **Nonaktifkan tanggal ini**, dan **Pilih tanggal lain di kalender**; untuk tanggal nonaktif: **Aktifkan lagi**.
+- **Strip bawah**: ringkasan penyesuaian terakhir, **Lihat perubahan**, **Undo**. Di layar ponsel, navigasi antar halaman tersedia langsung lewat **bottom navigation bar** 5 tab (`Jadwal`, `Tugas`, `Tetap`, `Riwayat`, `Akun`).
 
 ### 9.4 Jadwal Tetap (`/routines`)
 
@@ -494,7 +507,7 @@ Daftar penyesuaian (kegiatan mendadak / penyusunan otomatis) dengan ringkasan, d
 
 ### 9.8 Pengaturan (`/settings`)
 
-Nama, zona waktu (WIB/WITA/WIT dan lainnya), jeda istirahat (0/10/15/30 menit), mode AI, **Tes koneksi AI**, dan zona berbahaya **Reset jadwal minggu ini** (hapus blok tugas fleksibel tak terkunci 7 hari ke depan; jadwal tetap dan daftar tugas tetap ada).
+Nama, zona waktu (WIB/WITA/WIT dan lainnya), jeda istirahat (0/10/15/30 menit), mode AI, **Tes koneksi AI**, kartu **Aplikasi di HP & perangkat** (tombol pasang PWA satu-klik di Android/Chrome/Edge, panduan pasang iOS Safari, atau status sudah terpasang), dan zona berbahaya **Reset jadwal minggu ini** (hapus blok tugas fleksibel tak terkunci 7 hari ke depan; jadwal tetap dan daftar tugas tetap ada).
 
 ---
 
@@ -502,10 +515,11 @@ Nama, zona waktu (WIB/WITA/WIT dan lainnya), jeda istirahat (0/10/15/30 menit), 
 
 ### 10.1 Route handlers
 
-Semua memerlukan sesi; balasan error berbentuk `{ "error": "…" }` dalam bahasa Indonesia.
+Semua memerlukan sesi kecuali `GET /api/health` dan `GET /auth/callback`; balasan error berbentuk `{ "error": "…" }` dalam bahasa Indonesia.
 
 | Method | Endpoint | Body / query | Balasan |
 | --- | --- | --- | --- |
+| `GET` | `/api/health` | – | `{ ok, supabase, rest?, auth?, ms, ts }` (`200` sehat, `503` tidak terkonfigurasi/down; `Cache-Control: no-store`; aman tanpa login) |
 | `GET` | `/api/schedule` | `?start=YYYY-MM-DD&days=1..7` | `blocks`, `fixed` (kemunculan), `skipped`, `tasks` |
 | `POST` | `/api/tasks` | `title`, `description`, `target_duration_minutes`, `priority`, `deadline` (ISO), `is_splittable`, `min_chunk_minutes` | `task` (201) |
 | `POST` | `/api/schedule/generate` | `start_date`, `horizon_days` (1–7), `apply` | `result` (`removed`, `created`, `warnings`, `issues`), `summary`, `reschedule_log_id` bila `apply` |
@@ -588,6 +602,7 @@ TC-05 (fallback saat Gemini 429) ditangani oleh rantai di `askAi` tetapi belum p
 | Drag-and-drop di kalender Dashboard | Belum; drag ada di timetable Jadwal Tetap | Prioritas pemilik |
 | Toggle aktif/nonaktif jadwal tetap | Nonaktif per tanggal lewat sub-halaman kalender | Permintaan pemilik |
 | Tidak ada | Kategori jadwal tetap, tanggal nonaktif, onboarding dengan kategori, video login | Permintaan pemilik |
+| Tidak ada | PWA (installable di HP, `/offline`), bottom navigation bar & mode 1 hari ponsel, `GET /api/health` + keep-alive | Kebutuhan pakai di HP & operasional 24/7 free tier |
 
 ---
 
@@ -615,7 +630,7 @@ TC-05 (fallback saat Gemini 429) ditangani oleh rantai di `askAi` tetapi belum p
 - Onboarding tidak bisa diulang dari Pengaturan.
 - Notifikasi/pengingat; sinkronisasi atau impor/ekspor Google Calendar / ICS.
 - Parsing teks bebas untuk **tugas** (saat ini hanya kegiatan mendadak).
-- Mode tampilan default 1 hari di ponsel; seret di timetable pada layar sentuh (saat ini ketuk).
+- Seret di timetable pada layar sentuh (saat ini ketuk untuk membuat blok 1 jam).
 - Rollback riwayat selain penyesuaian terakhir.
 - Tema terang (sengaja tidak dibuat; tema gelap adalah keputusan pemilik).
 
@@ -623,10 +638,10 @@ TC-05 (fallback saat Gemini 429) ditangani oleh rantai di `askAi` tetapi belum p
 
 - **Transaksi atomik**: menerapkan/membatalkan penyesuaian berupa beberapa panggilan Supabase berurutan; kegagalan di tengah bisa menyisakan perubahan setengah jadi. Rencana: pindahkan ke fungsi Postgres (RPC) dalam satu transaksi.
 - **Uji otomatis** (unit/e2e) dan **CI**; saat ini hanya skrip skenario mesin.
-- **Deploy** ke Vercel dan konfigurasi URL produksi Supabase.
+- **Deploy** ke Vercel, konfigurasi URL produksi Supabase, dan isi variabel `APP_URL` di GitHub untuk mengaktifkan keep-alive.
 - **Template email** Supabase berbahasa Indonesia.
 - **DESIGN.md final**: masih seed; perlu `/impeccable document` (scan mode) untuk mengekstrak token nyata, plus finish review desain.
-- PWA / offline.
+- Sinkronisasi data offline penuh & Web Push notification (fondasi PWA & halaman `/offline` sudah selesai).
 - Internasionalisasi (saat ini bahasa Indonesia saja).
 
 ---
