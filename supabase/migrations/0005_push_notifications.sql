@@ -38,3 +38,4 @@ create policy "notification_deliveries_own" on public.notification_deliveries
 
 grant select, insert, update, delete on table public.push_subscriptions to authenticated;
 grant select on table public.notification_deliveries to authenticated;
+grant all on table public.push_subscriptions, public.notification_deliveries to service_role;

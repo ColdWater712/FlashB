@@ -59,14 +59,18 @@ export async function GET(request: Request) {
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = Date.now();
 
-  const { data: subs, error: subErr } = await admin
-    .from("push_subscriptions")
-    .select("id, user_id, endpoint, p256dh, auth, reminder_minutes, notify_on_start")
-    .eq("enabled", true);
+  try {
+    const { data: subs, error: subErr } = await admin
+      .from("push_subscriptions")
+      .select("id, user_id, endpoint, p256dh, auth, reminder_minutes, notify_on_start")
+      .eq("enabled", true);
 
-  if (subErr) {
-    return NextResponse.json({ error: "Gagal membaca langganan push." }, { status: 500, headers: { "Cache-Control": "no-store" } });
-  }
+    if (subErr) {
+      return NextResponse.json(
+        { error: "Gagal membaca langganan push.", code: subErr.code, detail: subErr.message },
+        { status: 500, headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
   const byUser = new Map<string, SubRow[]>();
   for (const s of (subs ?? []) as SubRow[]) {
@@ -181,4 +185,10 @@ export async function GET(request: Request) {
     { ok: true, checkedUsers, sent: sentCount, cleaned: staleIds.length, ts: new Date(now).toISOString() },
     { headers: { "Cache-Control": "no-store" } },
   );
+  } catch (e: unknown) {
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat memproses notifikasi.", detail: e instanceof Error ? e.message : String(e) },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }
