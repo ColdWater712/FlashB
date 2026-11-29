@@ -8,7 +8,7 @@ import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc } from "@/lib/time";
 import { PRIORITY_LABEL, type Category, type FixedOccurrence, type Profile, type RescheduleLog, type ScheduleBlock, type Task } from "@/lib/types";
 import { AppShell, MobileMenuButton } from "../app-shell";
-import { IconAlert, IconBolt, IconCalendar, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPlus, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
+import { IconAlert, IconBolt, IconCalendar, IconCalendarOff, IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconPencil, IconPlus, IconTrash, IconUndo, IconUnlock, IconWand, IconX } from "../icons";
 import { Button, Drawer, Modal, Notice, Toast } from "../ui";
 import { httpApi, type DashboardApi } from "./api";
 import { SuddenPanel } from "./sudden-panel";
@@ -52,7 +52,7 @@ export function Dashboard({
   const tz = profile.timezone;
   const dates = useMemo(() => Array.from({ length: days }, (_, i) => addDays(start, i)), [start, days]);
 
-  const [taskOpen, setTaskOpen] = useState(false);
+  const [taskModal, setTaskModal] = useState<Task | "new" | null>(null);
   const [suddenOpen, setSuddenOpen] = useState(false);
   const [suddenKey, setSuddenKey] = useState(0);
   const [suddenPreview, setSuddenPreview] = useState<SuddenPlan | null>(null);
@@ -235,20 +235,28 @@ export function Dashboard({
     refresh();
   }
 
+  async function removeTask(t: Task) {
+    if (!confirm(`Hapus "${t.title}" beserta blok jadwalnya? Tindakan ini tidak bisa dibatalkan.`)) return;
+    const res = await api.deleteTask(t.id);
+    if (!res.ok) return setToast({ tone: "error", text: res.error });
+    setToast({ tone: "ok", text: res.data });
+    refresh();
+  }
+
   const sidebar = (
     <section aria-labelledby="targets-title">
       <div className="mb-2 flex items-center justify-between px-1">
         <h2 id="targets-title" className="text-[12px] font-medium text-slate-soft">
           Daftar target
         </h2>
-        <button onClick={() => setTaskOpen(true)} className="grid size-7 place-items-center rounded-[6px] text-slate hover:bg-hairline-soft hover:text-ink" aria-label="Tambah tugas">
+        <button onClick={() => setTaskModal("new")} className="grid size-7 place-items-center rounded-[6px] text-slate hover:bg-hairline-soft hover:text-ink" aria-label="Tambah tugas">
           <IconPlus size={15} />
         </button>
       </div>
       {targets.length === 0 ? (
         <div className="rounded-[var(--radius-card)] border border-dashed border-hairline px-3 py-4 text-[13px] leading-5 text-slate">
           Belum ada target. Tambahkan tugas dengan durasi dan deadline, lalu biarkan FlashB menyusunnya.
-          <Button size="sm" variant="secondary" className="mt-3" onClick={() => setTaskOpen(true)}>
+          <Button size="sm" variant="secondary" className="mt-3" onClick={() => setTaskModal("new")}>
             <IconPlus size={14} /> Tambah tugas
           </Button>
         </div>
@@ -258,21 +266,48 @@ export function Dashboard({
             const risk = t.status === "DEADLINE_AT_RISK" && !scheduledTaskIds.has(t.id);
             const cat = t.category_id ? catById.get(t.category_id) : undefined;
             return (
-              <li key={t.id} className="rounded-[var(--radius-control)] border border-hairline bg-surface px-3 py-2">
+              <li key={t.id} className="group rounded-[var(--radius-control)] border border-hairline bg-surface px-3 py-2 transition-colors hover:border-faint">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium leading-5 text-ink">
+                  <button
+                    type="button"
+                    onClick={() => setTaskModal(t)}
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[13px] font-medium leading-5 text-ink"
+                    title="Ubah tugas"
+                  >
                     {cat && <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: cat.color }} title={cat.name} aria-hidden="true" />}
                     <span className="truncate">{t.title}</span>
-                  </span>
+                  </button>
                   <PriorityDot priority={t.priority} />
                 </div>
                 <div className="tabular mt-0.5 text-[12px] leading-4 text-slate-soft">
                   {cat ? `${cat.name} · ` : ""}
                   {PRIORITY_LABEL[t.priority]} · {fmtDuration(t.remaining_minutes)} · DL {fmtStamp(Date.parse(t.deadline), tz)}
                 </div>
-                <div className={`mt-1 flex items-center gap-1 text-[12px] font-medium leading-4 ${risk ? "text-red-deep" : scheduledTaskIds.has(t.id) ? "text-green" : "text-slate"}`}>
-                  {risk ? <IconAlert size={12} /> : scheduledTaskIds.has(t.id) ? <IconCheck size={12} /> : null}
-                  {risk ? "Deadline terancam" : scheduledTaskIds.has(t.id) ? "Terjadwal" : "Belum dijadwalkan"}
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className={`flex items-center gap-1 text-[12px] font-medium leading-4 ${risk ? "text-red-deep" : scheduledTaskIds.has(t.id) ? "text-green" : "text-slate"}`}>
+                    {risk ? <IconAlert size={12} /> : scheduledTaskIds.has(t.id) ? <IconCheck size={12} /> : null}
+                    {risk ? "Deadline terancam" : scheduledTaskIds.has(t.id) ? "Terjadwal" : "Belum dijadwalkan"}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => setTaskModal(t)}
+                      title="Ubah"
+                      aria-label={`Ubah ${t.title}`}
+                      className="grid size-6 place-items-center rounded-[6px] text-slate-soft transition-colors hover:bg-surface-hover hover:text-ink"
+                    >
+                      <IconPencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeTask(t)}
+                      title="Hapus"
+                      aria-label={`Hapus ${t.title}`}
+                      className="grid size-6 place-items-center rounded-[6px] text-slate-soft transition-colors hover:bg-red-tint hover:text-red-deep"
+                    >
+                      <IconTrash size={13} />
+                    </button>
+                  </span>
                 </div>
               </li>
             );
@@ -317,7 +352,7 @@ export function Dashboard({
             ))}
           </div>
           <span className="hidden sm:contents">
-            <Button variant="primary" onClick={() => setTaskOpen(true)}>
+            <Button variant="primary" onClick={() => setTaskModal("new")}>
               <IconPlus size={15} /> Tambah tugas
             </Button>
           </span>
@@ -363,7 +398,7 @@ export function Dashboard({
               </button>
             ))}
           </div>
-          <Button size="sm" variant="primary" onClick={() => setTaskOpen(true)} aria-label="Tambah tugas">
+          <Button size="sm" variant="primary" onClick={() => setTaskModal("new")} aria-label="Tambah tugas">
             <IconPlus size={14} /> Tugas
           </Button>
         </div>
@@ -410,14 +445,22 @@ export function Dashboard({
       </footer>
 
       <TaskModal
-        open={taskOpen}
-        onClose={() => setTaskOpen(false)}
+        open={taskModal !== null}
+        initial={taskModal === "new" ? null : taskModal}
+        onClose={() => setTaskModal(null)}
         onSaved={(title) => {
-          setTaskOpen(false);
-          setToast({ tone: "ok", text: `"${title}" ditambahkan. Tekan "Susun jadwal otomatis" untuk menempatkannya.` });
+          const isNew = taskModal === "new" || taskModal === null;
+          setTaskModal(null);
+          setToast({
+            tone: "ok",
+            text: isNew ? `"${title}" ditambahkan. Tekan "Susun jadwal otomatis" untuk menempatkannya.` : `"${title}" disimpan.`,
+          });
           refresh();
         }}
-        submit={api.addTask}
+        submit={async (payload) => {
+          if (taskModal === "new" || taskModal === null) return api.addTask(payload);
+          return api.updateTask(taskModal.id, payload);
+        }}
         tz={tz}
         today={today}
         categories={categories}
@@ -479,6 +522,10 @@ export function Dashboard({
           onClose={() => setSelected(null)}
           onAction={blockAction}
           onFixed={fixedAction}
+          onEditTask={(t) => {
+            setSelected(null);
+            setTaskModal(t);
+          }}
         />
       )}
 
@@ -549,6 +596,7 @@ function BlockPopover({
   onClose,
   onAction,
   onFixed,
+  onEditTask,
 }: {
   item: GridItem;
   rect: DOMRect;
@@ -558,6 +606,7 @@ function BlockPopover({
   onClose: () => void;
   onAction: (a: "done" | "lock" | "unlock" | "remove") => void;
   onFixed: (kind: "skip" | "restore") => void;
+  onEditTask: (t: Task) => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -644,6 +693,11 @@ function BlockPopover({
         )}
         {isTask && block && (
           <div className="mt-3 grid gap-1">
+            {task && (
+              <PopAction onClick={() => onEditTask(task)} icon={<IconPencil size={15} />}>
+                Ubah detail tugas
+              </PopAction>
+            )}
             {block.status !== "DONE" && (
               <PopAction onClick={() => onAction("done")} icon={<IconCheck size={15} />}>
                 Tandai selesai

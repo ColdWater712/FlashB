@@ -65,6 +65,15 @@ export function PreviewClient() {
       setTasks((ts) => [...ts, { ...p, id: `t${ts.length + 1}`, remaining_minutes: p.target_duration_minutes, status: "PENDING" }]);
       return { ok: true, data: {} };
     },
+    async updateTask(id, p) {
+      setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...p, remaining_minutes: p.target_duration_minutes } : t)));
+      return { ok: true, data: "Tugas diperbarui (pratinjau)." };
+    },
+    async deleteTask(id) {
+      setTasks((ts) => ts.filter((t) => t.id !== id));
+      setBlocks((bs) => bs.filter((b) => b.task_id !== id));
+      return { ok: true, data: "Tugas dihapus (pratinjau)." };
+    },
     async previewSudden(e) {
       const plan = planSudden(engine(), { title: e.title, notes: e.notes, start: Date.parse(e.start_time), end: Date.parse(e.end_time), override_fixed: e.override_fixed });
       return { ok: true, data: { plan, explanation: null } };
