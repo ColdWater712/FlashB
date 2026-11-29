@@ -51,7 +51,10 @@ export function LoginShowcase() {
   const safe = step >= 3;
 
   return (
-    <aside aria-label="Cara kerja FlashB" className="relative isolate flex flex-col overflow-hidden bg-mist max-lg:h-[300px] lg:sticky lg:top-0 lg:h-dvh">
+    <aside
+      aria-label="Cara kerja FlashB"
+      className="relative isolate flex min-h-[420px] flex-col overflow-hidden border-t border-hairline bg-mist lg:sticky lg:top-0 lg:h-dvh lg:border-l lg:border-t-0"
+    >
       <video
         ref={video}
         className="absolute inset-0 -z-20 size-full object-cover"
@@ -64,14 +67,14 @@ export function LoginShowcase() {
         preload="metadata"
         aria-hidden="true"
       />
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,13,17,0.25)_0%,rgba(11,13,17,0.55)_55%,rgba(11,13,17,0.92)_100%)] lg:bg-[linear-gradient(90deg,rgba(11,13,17,0.85)_0%,rgba(11,13,17,0.35)_45%,rgba(11,13,17,0.6)_100%)]" />
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,13,17,0.45)_0%,rgba(11,13,17,0.72)_50%,rgba(11,13,17,0.94)_100%)] lg:bg-[linear-gradient(90deg,rgba(11,13,17,0.88)_0%,rgba(11,13,17,0.45)_48%,rgba(11,13,17,0.72)_100%)]" />
 
-      <div className="flex flex-1 flex-col justify-end p-5 sm:p-8 lg:p-12">
-        <div className="max-w-[460px] max-lg:hidden">
-          <p className="text-[30px] font-semibold leading-tight tracking-tight text-balance text-white">
+      <div className="flex flex-1 flex-col justify-end p-6 sm:p-8 lg:p-12">
+        <div className="max-w-[460px]">
+          <p className="text-[24px] font-medium leading-[1.2] tracking-[-0.015em] text-balance text-ink sm:text-[32px]">
             Minggu sudah tersusun, lalu ada rapat mendadak?
           </p>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#d5dae2]">
+          <p className="mt-3 text-[15px] leading-6 text-slate">
             Tekan satu tombol. FlashB memindahkan tugas yang tertabrak ke slot kosong tanpa melewati deadline, dan Anda melihat perubahannya dulu.
           </p>
         </div>
@@ -79,52 +82,60 @@ export function LoginShowcase() {
         <button
           type="button"
           onClick={() => setStep(reduced ? 3 : 1)}
-          className="group mt-6 w-full max-w-[460px] rounded-[12px] border border-white/10 bg-[#101318]/80 p-4 text-left shadow-[var(--shadow-pop)] backdrop-blur-md transition-colors hover:border-white/20 max-lg:hidden"
+          className="group mt-6 w-full max-w-[460px] rounded-[16px] border border-ink/10 bg-paper/85 p-4 text-left shadow-[var(--shadow-pop)] backdrop-blur-md transition-colors hover:border-ink/20"
           aria-label="Putar ulang demo penjadwalan ulang"
         >
-          <div className="flex items-center justify-between text-[12px] text-slate-soft">
+          <div className="flex items-center justify-between text-[12px] leading-4 text-slate-soft">
             <span className="tabular">Sel 1 – Rab 2 Des</span>
-            <span className="opacity-0 transition-opacity group-hover:opacity-100">Klik untuk putar ulang</span>
+            <span className="opacity-0 transition-opacity duration-200 group-hover:opacity-100">Klik untuk putar ulang</span>
           </div>
-          <div className="relative mt-3 grid h-[148px] grid-cols-2 gap-2">
+          <div className="relative mt-3 grid h-40 grid-cols-2 gap-2">
             {["Selasa", "Rabu"].map((d) => (
-              <div key={d} className="rounded-[8px] border border-hairline-soft bg-paper/60 px-2 pt-1.5 text-[11.5px] text-slate-soft">
+              <div key={d} className="rounded-[8px] border border-hairline-soft bg-paper/60 px-2 pt-2 text-[12px] leading-4 text-slate-soft">
                 {d}
               </div>
             ))}
-            <Chip className="left-[2%] top-[22%] w-[46%] bg-fixed text-slate" label="Kuliah RPL" time="08:00–10:00" />
-            <Chip className="left-[52%] top-[22%] w-[46%] bg-fixed text-slate" label="Kuliah Basis Data" time="08:00–10:00" />
+            <Chip className="left-2 top-[36px] w-[calc(50%-20px)] bg-fixed text-slate" label="Kuliah RPL" time="08:00–10:00" />
+            <Chip className="left-[calc(50%+12px)] top-[36px] w-[calc(50%-20px)] bg-fixed text-slate" label="Kuliah Basis Data" time="08:00–10:00" />
             {/* Kegiatan mendadak */}
             <Chip
-              className={`left-[2%] top-[58%] w-[46%] bg-red-tint text-red-deep ring-1 ring-red transition-all duration-500 ${sudden ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}
+              className={`left-2 top-[96px] w-[calc(50%-20px)] bg-red-tint text-red-deep ring-1 ring-red transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                sudden ? "scale-100 opacity-100" : "scale-95 opacity-0"
+              }`}
               label="Rapat dosen"
               time="10:00–12:00 · mendadak"
               strong
             />
-            {/* Tugas yang bergeser */}
+            {/* Tugas yang bergeser (transform GPU, tanpa animasi properti layout) */}
             <Chip
-              className={`w-[46%] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                moved ? "left-[52%] top-[58%] bg-amber-tint text-amber-ink ring-1 ring-amber-line" : "left-[2%] top-[58%] bg-blue-tint text-blue-deep"
-              } ${sudden && !moved ? "translate-x-1 opacity-60" : ""}`}
+              className={`left-2 top-[96px] w-[calc(50%-20px)] transition-[transform,opacity,background-color,color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                moved
+                  ? "translate-x-[calc(100%+24px)] bg-amber-tint text-amber-ink ring-1 ring-amber-line"
+                  : sudden
+                    ? "translate-x-1 bg-blue-tint text-blue-deep opacity-60"
+                    : "translate-x-0 bg-blue-tint text-blue-deep"
+              }`}
               label="Laporan Akhir"
               time={moved ? "10:30–12:30 · dipindah" : "10:00–12:00"}
             />
           </div>
           <p
-            className={`mt-3 flex items-center gap-2 text-[13px] font-medium transition-opacity duration-500 ${safe ? "text-green opacity-100" : "text-slate-soft opacity-70"}`}
+            className={`mt-3 flex items-center gap-2 text-[13px] font-medium leading-5 transition-opacity duration-300 ${
+              safe ? "text-green opacity-100" : "text-slate-soft opacity-80"
+            }`}
             aria-live="polite"
           >
-            <span className={`size-2 rounded-full ${safe ? "bg-green" : sudden ? "bg-red" : "bg-faint"}`} aria-hidden="true" />
+            <span className={`size-2 shrink-0 rounded-full ${safe ? "bg-green" : sudden ? "bg-red" : "bg-faint"}`} aria-hidden="true" />
             {safe ? "Semua deadline aman · Laporan Akhir selesai sebelum Rab 23:59" : sudden ? "Rapat dosen bertabrakan dengan Laporan Akhir…" : "Minggu ini sesuai rencana"}
           </p>
         </button>
 
-        <div className="mt-4 flex items-center justify-between gap-3 text-[11.5px] text-[#aeb5bf]">
+        <div className="mt-4 flex items-center justify-between gap-3 text-[12px] leading-4 text-slate-soft">
           <span>Video: Mixkit · data demo contoh</span>
           <button
             type="button"
             onClick={toggleVideo}
-            className="rounded-[6px] border border-white/15 bg-black/30 px-2 py-1 text-[#d5dae2] backdrop-blur hover:bg-black/50"
+            className="h-7 rounded-[6px] border border-ink/15 bg-mist/60 px-2.5 text-[12px] text-slate backdrop-blur transition-colors hover:bg-mist/85 hover:text-ink"
           >
             {playing ? "Jeda video" : "Putar video"}
           </button>
@@ -136,7 +147,7 @@ export function LoginShowcase() {
 
 function Chip({ className, label, time, strong }: { className: string; label: string; time: string; strong?: boolean }) {
   return (
-    <span className={`absolute h-[34%] overflow-hidden rounded-[6px] px-2 py-1 text-[11.5px] leading-tight ${className}`}>
+    <span className={`absolute h-[52px] overflow-hidden rounded-[6px] px-2 py-1.5 text-[12px] leading-4 ${className}`}>
       <span className={`block truncate ${strong ? "font-semibold" : "font-medium"}`}>{label}</span>
       <span className="tabular block truncate opacity-80">{time}</span>
     </span>

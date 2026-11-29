@@ -5,22 +5,22 @@ import { useActionState } from "react";
 import { signIn, signUp, type AuthState } from "./actions";
 
 const field =
-  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-[#3a404b] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint aria-[invalid=true]:border-red";
+  "mt-2 block h-11 w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-faint focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint aria-[invalid=true]:border-red";
 
 export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "daftar" ? signUp : signIn, {});
   const invalid = Boolean(state.error);
 
   return (
-    <form action={action} className="mt-8 space-y-4" noValidate>
+    <form action={action} className="mt-8 space-y-5" noValidate>
       <input type="hidden" name="next" value={next} />
       {mode === "daftar" && (
-        <label className="block text-[13.5px] font-medium text-ink">
+        <label className="block text-[14px] font-medium leading-5 text-ink">
           Nama
           <input name="name" autoComplete="name" required className={field} placeholder="Nama panggilan" />
         </label>
       )}
-      <label className="block text-[13.5px] font-medium text-ink">
+      <label className="block text-[14px] font-medium leading-5 text-ink">
         Email
         <input
           name="email"
@@ -33,7 +33,7 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: strin
           placeholder="nama@email.com"
         />
       </label>
-      <label className="block text-[13.5px] font-medium text-ink">
+      <label className="block text-[14px] font-medium leading-5 text-ink">
         Kata sandi
         <input
           name="password"
@@ -46,19 +46,19 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: strin
           className={field}
         />
         {mode === "daftar" && (
-          <span id="password-hint" className="mt-1.5 block text-[12.5px] font-normal text-slate-soft">
-            Minimal 8 karakter.
+          <span id="password-hint" className="mt-2 block text-[12px] font-normal leading-4 text-slate-soft">
+            Minimal 8 karakter
           </span>
         )}
       </label>
 
       {state.error && (
-        <p role="alert" className="rounded-[var(--radius-control)] bg-red-tint px-3 py-2.5 text-[13.5px] text-red-deep">
+        <p role="alert" className="rounded-[var(--radius-control)] bg-red-tint px-3 py-3 text-[13px] leading-5 text-red-deep">
           {state.error}
         </p>
       )}
       {state.notice && (
-        <p role="status" className="rounded-[var(--radius-control)] bg-green-tint px-3 py-2.5 text-[13.5px] text-green">
+        <p role="status" className="rounded-[var(--radius-control)] bg-green-tint px-3 py-3 text-[13px] leading-5 text-green">
           {state.notice}
         </p>
       )}
@@ -66,24 +66,24 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: strin
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-blue-hover disabled:cursor-progress disabled:opacity-70"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue px-4 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-blue-hover active:scale-[0.99] disabled:cursor-progress disabled:opacity-70"
       >
         {pending && <Spinner />}
         {mode === "daftar" ? (pending ? "Membuat akun…" : "Buat akun") : pending ? "Masuk…" : "Masuk"}
       </button>
 
-      <p className="pt-2 text-center text-[14px] text-slate">
+      <p className="pt-2 text-center text-[14px] leading-5 text-slate">
         {mode === "daftar" ? (
           <>
             Sudah punya akun?{" "}
-            <Link href="/login" className="font-medium text-blue underline-offset-4 hover:underline">
+            <Link href="/login" className="font-medium text-blue-deep underline-offset-4 hover:underline">
               Masuk
             </Link>
           </>
         ) : (
           <>
             Belum punya akun?{" "}
-            <Link href="/login?mode=daftar" className="font-medium text-blue underline-offset-4 hover:underline">
+            <Link href="/login?mode=daftar" className="font-medium text-blue-deep underline-offset-4 hover:underline">
               Daftar gratis
             </Link>
           </>
