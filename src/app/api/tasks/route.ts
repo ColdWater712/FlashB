@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { fail, guard } from "@/lib/api";
+
+const taskSchema = z.object({
+  title: z.string().trim().min(1, "Isi judul tugas.").max(120),
+  description: z.string().max(1000).default(""),
+  target_duration_minutes: z.number().int().min(5, "Durasi minimal 5 menit.").max(1440, "Durasi maksimal 24 jam."),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  deadline: z.string().datetime({ offset: true, message: "Deadline tidak valid." }),
+  is_splittable: z.boolean().default(false),
+  min_chunk_minutes: z.number().int().min(5).max(240).default(30),
+});
+
+export async function POST(request: Request) {
+  const g = await guard(request, taskSchema);
+  if ("response" in g) return g.response;
+  if (Date.parse(g.body.deadline) <= Date.now()) return fail(400, "Deadline harus di masa depan.");
+  const { data, error } = await g.supabase
+    .from("tasks")
+    .insert({ ...g.body, user_id: g.user.id, remaining_minutes: g.body.target_duration_minutes })
+    .select("*")
+    .single();
+  if (error) return fail(500, "Tugas gagal disimpan.");
+  return NextResponse.json({ task: data }, { status: 201 });
+}
