@@ -1,37 +1,57 @@
 "use client";
 
 import { useState } from "react";
-import { addDays, zonedToUtc, parseHM } from "@/lib/time";
-import { PRIORITY_LABEL, type Priority } from "@/lib/types";
+import { addDays, fmtTime, localDate, zonedToUtc, parseHM } from "@/lib/time";
+import { PRIORITY_LABEL, type Priority, type Task } from "@/lib/types";
 import { Button, Field, inputClass, Modal, Notice } from "../ui";
-import type { DashboardApi } from "./api";
+import type { Result, TaskPayload } from "./api";
 
+type Submit = (task: TaskPayload) => Promise<Result<unknown>>;
+
+/** Modal tambah/ubah tugas. Tanpa `initial` = tugas baru. */
 export function TaskModal({
   open,
   onClose,
   onSaved,
-  api,
+  submit,
   tz,
   today,
+  initial,
 }: {
   open: boolean;
   onClose: () => void;
   onSaved: (title: string) => void;
-  api: DashboardApi;
+  submit: Submit;
   tz: string;
   today: string;
+  initial?: Task | null;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Tambah tugas">
-      {open && <TaskForm onClose={onClose} onSaved={onSaved} api={api} tz={tz} today={today} />}
+    <Modal open={open} onClose={onClose} title={initial ? "Ubah tugas" : "Tambah tugas"}>
+      {open && <TaskForm key={initial?.id ?? "new"} onClose={onClose} onSaved={onSaved} submit={submit} tz={tz} today={today} initial={initial ?? null} />}
     </Modal>
   );
 }
 
-function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; onSaved: (title: string) => void; api: DashboardApi; tz: string; today: string }) {
+function TaskForm({
+  onClose,
+  onSaved,
+  submit: send,
+  tz,
+  today,
+  initial,
+}: {
+  onClose: () => void;
+  onSaved: (title: string) => void;
+  submit: Submit;
+  tz: string;
+  today: string;
+  initial: Task | null;
+}) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [splittable, setSplittable] = useState(false);
+  const [splittable, setSplittable] = useState(initial?.is_splittable ?? false);
+  const dl = initial ? Date.parse(initial.deadline) : null;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,7 +67,7 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
     if (deadline <= Date.now()) return setError("Deadline harus di masa depan.");
     setError("");
     setSaving(true);
-    const res = await api.addTask({
+    const res = await send({
       title,
       description: String(f.get("description") ?? ""),
       target_duration_minutes: minutes,
@@ -65,18 +85,18 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
     <form onSubmit={submit} noValidate>
       <div className="space-y-4 px-5 py-4">
         <Field label="Judul">
-          <input name="title" required autoFocus maxLength={120} className={inputClass} placeholder="mis. Laporan Akhir Basis Data" />
+          <input name="title" required autoFocus maxLength={120} defaultValue={initial?.title} className={inputClass} placeholder="mis. Laporan Akhir Basis Data" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Durasi (jam)">
-            <input name="hours" type="number" min={0} max={24} defaultValue={1} className={`${inputClass} tabular`} />
+            <input name="hours" type="number" min={0} max={24} defaultValue={initial ? Math.floor(initial.target_duration_minutes / 60) : 1} className={`${inputClass} tabular`} />
           </Field>
           <Field label="Durasi (menit)">
-            <input name="minutes" type="number" min={0} max={59} step={5} defaultValue={0} className={`${inputClass} tabular`} />
+            <input name="minutes" type="number" min={0} max={59} step={5} defaultValue={initial ? initial.target_duration_minutes % 60 : 0} className={`${inputClass} tabular`} />
           </Field>
         </div>
         <Field label="Prioritas">
-          <select name="priority" defaultValue="MEDIUM" className={inputClass}>
+          <select name="priority" defaultValue={initial?.priority ?? "MEDIUM"} className={inputClass}>
             {(["CRITICAL", "HIGH", "MEDIUM", "LOW"] as Priority[]).map((p) => (
               <option key={p} value={p}>
                 {PRIORITY_LABEL[p]}
@@ -86,10 +106,10 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
         </Field>
         <div className="grid grid-cols-[1fr_120px] gap-3">
           <Field label="Tanggal deadline">
-            <input name="date" type="date" min={today} defaultValue={addDays(today, 2)} className={`${inputClass} tabular`} />
+            <input name="date" type="date" min={today} defaultValue={dl ? localDate(dl, tz) : addDays(today, 2)} className={`${inputClass} tabular`} />
           </Field>
           <Field label="Jam">
-            <input name="time" type="time" defaultValue="23:59" className={`${inputClass} tabular`} />
+            <input name="time" type="time" defaultValue={dl ? fmtTime(dl, tz) : "23:59"} className={`${inputClass} tabular`} />
           </Field>
         </div>
         <div className="rounded-[var(--radius-control)] border border-hairline px-3 py-2.5">
@@ -102,7 +122,7 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
           </label>
           {splittable && (
             <Field label="Durasi minimal per sesi" className="mt-3 pl-6">
-              <select name="chunk" defaultValue="30" className={inputClass}>
+              <select name="chunk" defaultValue={String(initial?.min_chunk_minutes ?? 30)} className={inputClass}>
                 {[15, 30, 45, 60, 90].map((m) => (
                   <option key={m} value={m}>
                     {m} menit
@@ -113,7 +133,7 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
           )}
         </div>
         <Field label="Catatan (opsional)">
-          <textarea name="description" rows={2} maxLength={1000} className={inputClass} />
+          <textarea name="description" rows={2} maxLength={1000} defaultValue={initial?.description} className={inputClass} />
         </Field>
         {error && <Notice tone="error">{error}</Notice>}
       </div>
@@ -122,7 +142,7 @@ function TaskForm({ onClose, onSaved, api, tz, today }: { onClose: () => void; o
           Batal
         </Button>
         <Button type="submit" variant="primary" loading={saving}>
-          Simpan tugas
+          {initial ? "Simpan perubahan" : "Simpan tugas"}
         </Button>
       </div>
     </form>

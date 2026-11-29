@@ -1,0 +1,318 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { IconAlert, IconPlus } from "@/components/icons";
+import { Button, Field, inputClass, Modal, Notice, Toast } from "@/components/ui";
+import { parseHM } from "@/lib/time";
+import type { FixedSchedule, Profile } from "@/lib/types";
+import { deleteRoutine, saveRhythm, saveRoutine, toggleRoutine, type ActionResult } from "../actions";
+
+const DAYS = [
+  { d: 1, short: "Sen", long: "Senin" },
+  { d: 2, short: "Sel", long: "Selasa" },
+  { d: 3, short: "Rab", long: "Rabu" },
+  { d: 4, short: "Kam", long: "Kamis" },
+  { d: 5, short: "Jum", long: "Jumat" },
+  { d: 6, short: "Sab", long: "Sabtu" },
+  { d: 0, short: "Min", long: "Minggu" },
+];
+
+const FOCUS: { v: Profile["peak_focus_period"]; label: string; hint: string }[] = [
+  { v: "MORNING", label: "Pagi", hint: "08:00–12:00" },
+  { v: "AFTERNOON", label: "Siang", hint: "13:00–17:00" },
+  { v: "NIGHT", label: "Malam", hint: "19:00–22:00" },
+];
+
+type Rhythm = Pick<Profile, "wake_time" | "sleep_time" | "peak_focus_period">;
+
+export function RoutinesClient({ routines, rhythm, conflicts }: { routines: FixedSchedule[]; rhythm: Rhythm; conflicts: { id: string; text: string }[] }) {
+  const [editing, setEditing] = useState<FixedSchedule | "new" | null>(null);
+  const [toast, setToast] = useState<ActionResult | null>(null);
+  const [pending, start] = useTransition();
+
+  const run = (fn: () => Promise<ActionResult>) =>
+    start(async () => {
+      const r = await fn();
+      setToast(r.ok && !r.message ? null : r);
+    });
+
+  const weekly = DAYS.map((day) => ({ ...day, items: routines.filter((r) => r.is_recurring && r.day_of_week === day.d) }));
+  const dated = routines.filter((r) => !r.is_recurring).sort((a, b) => (a.specific_date ?? "").localeCompare(b.specific_date ?? ""));
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto grid max-w-[1120px] gap-6 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-labelledby="weekly-title" className="min-w-0 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="weekly-title" className="text-[15px] font-semibold">
+              Jadwal tetap mingguan
+            </h2>
+            <Button variant="primary" onClick={() => setEditing("new")}>
+              <IconPlus size={15} /> Tambah jadwal tetap
+            </Button>
+          </div>
+
+          {conflicts.length > 0 && (
+            <Notice tone="warn">
+              <span className="flex gap-2">
+                <IconAlert size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  <b className="font-semibold">{conflicts.length} blok tugas kini bertabrakan dengan jadwal tetap.</b>
+                  <ul className="mt-1 list-disc pl-4">
+                    {conflicts.slice(0, 5).map((c) => (
+                      <li key={c.id}>{c.text}</li>
+                    ))}
+                  </ul>
+                  <Link href="/dashboard" className="mt-1.5 inline-block font-semibold underline underline-offset-4">
+                    Susun ulang di Dashboard
+                  </Link>
+                </span>
+              </span>
+            </Notice>
+          )}
+
+          <div className="overflow-hidden rounded-[var(--radius-card)] border border-hairline">
+            {weekly.map((day, i) => (
+              <div key={day.d} className={`grid grid-cols-[88px_minmax(0,1fr)] ${i ? "border-t border-hairline" : ""}`}>
+                <div className="bg-surface px-3 py-3 text-[13.5px] font-medium text-slate">{day.long}</div>
+                <div className="flex flex-wrap gap-2 px-3 py-2.5">
+                  {day.items.length === 0 && <span className="py-1 text-[13px] text-faint">Kosong</span>}
+                  {day.items.map((r) => (
+                    <RoutineChip key={r.id} r={r} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="pt-2 text-[15px] font-semibold">Tanggal tertentu</h2>
+          {dated.length === 0 ? (
+            <p className="text-[13.5px] text-slate-soft">Belum ada. Pakai ini untuk acara tetap yang hanya sekali, mis. ujian atau wisuda.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {dated.map((r) => (
+                <RoutineChip key={r.id} r={r} onEdit={() => setEditing(r)} onToggle={(v) => run(() => toggleRoutine(r.id, v))} disabled={pending} showDate />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <RhythmCard rhythm={rhythm} onSaved={setToast} />
+      </div>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Tambah jadwal tetap" : "Ubah jadwal tetap"}>
+        {editing !== null && (
+          <RoutineForm
+            routine={editing === "new" ? null : editing}
+            onClose={() => setEditing(null)}
+            onDone={(r) => {
+              setEditing(null);
+              setToast(r);
+            }}
+          />
+        )}
+      </Modal>
+
+      {toast && (toast.ok ? toast.message : toast.error) && (
+        <Toast tone={toast.ok ? "ok" : "error"} text={(toast.ok ? toast.message : toast.error) ?? ""} onClose={() => setToast(null)} />
+      )}
+    </div>
+  );
+}
+
+function RoutineChip({ r, onEdit, onToggle, disabled, showDate }: { r: FixedSchedule; onEdit: () => void; onToggle: (v: boolean) => void; disabled: boolean; showDate?: boolean }) {
+  return (
+    <span className={`flex items-center gap-2 rounded-[var(--radius-control)] border border-hairline bg-fixed py-1.5 pl-3 pr-1.5 text-[13px] ${r.is_active ? "" : "opacity-50"}`}>
+      <button onClick={onEdit} className="text-left hover:underline" title="Ubah">
+        <span className="font-medium text-ink">{r.title}</span>{" "}
+        <span className="tabular text-slate-soft">
+          {showDate && r.specific_date ? `${r.specific_date.slice(8, 10)}/${r.specific_date.slice(5, 7)} · ` : ""}
+          {r.start_time}–{r.end_time}
+        </span>
+      </button>
+      <Switch checked={r.is_active} onChange={onToggle} disabled={disabled} label={`${r.is_active ? "Nonaktifkan" : "Aktifkan"} ${r.title}`} />
+    </span>
+  );
+}
+
+function Switch({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={checked ? "Aktif" : "Nonaktif sementara"}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-5 w-8 shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-blue" : "bg-hairline"}`}
+    >
+      <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-transform ${checked ? "translate-x-3.5" : "translate-x-0.5"}`} />
+    </button>
+  );
+}
+
+function RoutineForm({ routine, onClose, onDone }: { routine: FixedSchedule | null; onClose: () => void; onDone: (r: ActionResult) => void }) {
+  const [kind, setKind] = useState<"weekly" | "date">(routine && !routine.is_recurring ? "date" : "weekly");
+  const [days, setDays] = useState<number[]>(routine?.day_of_week != null ? [routine.day_of_week] : [1, 2, 3, 4, 5]);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    start(async () => {
+      const r = await saveRoutine({
+        id: routine?.id,
+        title: String(f.get("title") ?? ""),
+        kind,
+        days,
+        date: String(f.get("date") ?? ""),
+        start_time: String(f.get("start") ?? ""),
+        end_time: String(f.get("end") ?? ""),
+      });
+      if (!r.ok) setError(r.error);
+      else onDone(r);
+    });
+  }
+
+  function remove() {
+    if (!routine || !confirm(`Hapus "${routine.title}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+    start(async () => onDone(await deleteRoutine(routine.id)));
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <div className="space-y-4 px-5 py-4">
+        <Field label="Nama aktivitas">
+          <input name="title" defaultValue={routine?.title} autoFocus maxLength={120} className={inputClass} placeholder="mis. Kuliah Basis Data, Shift kerja, Sholat Jumat" />
+        </Field>
+        <div role="radiogroup" aria-label="Jenis" className="grid grid-cols-2 rounded-[var(--radius-control)] bg-paper p-1 text-[13.5px]">
+          {(
+            [
+              ["weekly", "Rutin mingguan"],
+              ["date", "Tanggal tertentu"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => setKind(k)}
+              className={`rounded-[6px] py-1.5 font-medium ${kind === k ? "bg-surface-hover text-ink" : "text-slate hover:text-ink"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {kind === "weekly" ? (
+          <fieldset>
+            <legend className="text-[13px] font-medium">Hari</legend>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {DAYS.map((d) => {
+                const on = days.includes(d.d);
+                return (
+                  <button
+                    key={d.d}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setDays((xs) => (on ? xs.filter((x) => x !== d.d) : [...xs, d.d]))}
+                    className={`h-8 min-w-11 rounded-[var(--radius-control)] border px-2 text-[13px] font-medium transition-colors ${
+                      on ? "border-blue bg-blue-tint text-blue-deep" : "border-hairline text-slate hover:text-ink"
+                    }`}
+                  >
+                    {d.short}
+                  </button>
+                );
+              })}
+            </div>
+            {routine && <p className="mt-1.5 text-[12px] text-slate-soft">Hari tambahan disimpan sebagai jadwal terpisah.</p>}
+          </fieldset>
+        ) : (
+          <Field label="Tanggal">
+            <input name="date" type="date" defaultValue={routine?.specific_date ?? ""} className={`${inputClass} tabular`} />
+          </Field>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Mulai">
+            <input name="start" type="time" step={300} defaultValue={routine?.start_time ?? "08:00"} className={`${inputClass} tabular`} />
+          </Field>
+          <Field label="Selesai">
+            <input name="end" type="time" step={300} defaultValue={routine?.end_time ?? "10:00"} className={`${inputClass} tabular`} />
+          </Field>
+        </div>
+        {error && <Notice tone="error">{error}</Notice>}
+      </div>
+      <div className="flex items-center gap-2 border-t border-hairline px-5 py-3">
+        {routine && (
+          <Button type="button" variant="ghost" onClick={remove} disabled={pending} className="mr-auto text-red-deep">
+            Hapus
+          </Button>
+        )}
+        <Button type="button" variant="ghost" onClick={onClose} className={routine ? "" : "ml-auto"}>
+          Batal
+        </Button>
+        <Button type="submit" variant="primary" loading={pending}>
+          Simpan
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function RhythmCard({ rhythm, onSaved }: { rhythm: Rhythm; onSaved: (r: ActionResult) => void }) {
+  const [focus, setFocus] = useState(rhythm.peak_focus_period);
+  const [wake, setWake] = useState(rhythm.wake_time);
+  const [sleep, setSleep] = useState(rhythm.sleep_time);
+  const [pending, start] = useTransition();
+  let span = parseHM(sleep) - parseHM(wake);
+  if (span <= 0) span += 1440;
+
+  return (
+    <section aria-labelledby="rhythm-title" className="h-fit rounded-[var(--radius-card)] border border-hairline bg-surface p-4 lg:sticky lg:top-5">
+      <h2 id="rhythm-title" className="text-[15px] font-semibold">
+        Jam tidur & fokus
+      </h2>
+      <p className="mt-1 text-[13px] text-slate-soft">FlashB hanya menjadwalkan di antara jam bangun dan jam tidur, dan menaruh tugas penting di jam fokus.</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <Field label="Bangun">
+          <input type="time" value={wake} onChange={(e) => setWake(e.target.value)} className={`${inputClass} tabular`} />
+        </Field>
+        <Field label="Tidur">
+          <input type="time" value={sleep} onChange={(e) => setSleep(e.target.value)} className={`${inputClass} tabular`} />
+        </Field>
+      </div>
+      <p className="tabular mt-2 text-[12.5px] text-slate-soft">
+        Jam aktif {Math.floor(span / 60)} jam{span % 60 ? ` ${span % 60} menit` : ""}
+      </p>
+      <fieldset className="mt-4">
+        <legend className="text-[13px] font-medium">Jam fokus utama</legend>
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+          {FOCUS.map((f) => (
+            <button
+              key={f.v}
+              type="button"
+              aria-pressed={focus === f.v}
+              onClick={() => setFocus(f.v)}
+              className={`rounded-[var(--radius-control)] border px-2 py-2 text-left transition-colors ${
+                focus === f.v ? "border-blue bg-blue-tint text-blue-deep" : "border-hairline text-slate hover:text-ink"
+              }`}
+            >
+              <span className="block text-[13.5px] font-medium">{f.label}</span>
+              <span className="tabular block text-[11.5px] opacity-80">{f.hint}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <Button
+        variant="primary"
+        className="mt-4 w-full"
+        loading={pending}
+        onClick={() => start(async () => onSaved(await saveRhythm({ wake_time: wake, sleep_time: sleep, peak_focus_period: focus })))}
+      >
+        Simpan & sinkronkan
+      </Button>
+    </section>
+  );
+}

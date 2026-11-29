@@ -17,36 +17,38 @@ Density matches a real working calendar: a seven-day grid with hour rows, compac
 The one place the interface steps forward is the sudden-event flow. The red Kegiatan mendadak button is always visible, and its before/after preview is the screen worth designing hardest.
 
 **Key Characteristics:**
-- A white work area beside a cool grey sidebar, separated by hairline dividers rather than shadows.
+- Dark only (user decision, 29 Nov 2026): a graphite work area beside a darker sidebar, separated by hairlines rather than shadows. The use scene is evening study and after-work planning.
 - One blue primary, used for selection, today and primary actions.
-- Event chips with soft rounded corners, tinted by kind of block.
-- Red reserved for sudden events and deadlines at risk.
+- Event chips with soft rounded corners, tinted by kind of block, with light text on dark tints.
+- Red reserved for sudden events, deadlines at risk, and destructive actions.
+- The login/sign-up page is the one place with photography: a muted, looping stock video (Mixkit, see `public/media/SOURCES.md`) under a dark gradient, with a replayable reschedule demo card on top.
 - Indonesian copy that names the action and the time, concretely.
 
 ## Colors
 
-A restrained neutral system with one blue primary. The block-type tints and the red alert carry meaning, not decoration. Values come from the chosen category-standard sketch (provisional until implementation confirms them).
+A restrained dark neutral system with one blue primary. The block-type tints and the red alert carry meaning, not decoration. Tokens live in `src/app/globals.css` (`@theme`); there is no light theme.
 
 ### Primary
-- **Calendar Blue** (#2F6FEB): primary buttons (+ Tambah tugas, Terapkan jadwal baru), the today marker in the day header, selected nav item text, focus rings, and the task chip tint (#DCE7FD with #1F4FBF text).
+- **Calendar Blue** (#4A8BFF, hover #6A9FFF): primary buttons, the today marker, selected nav, focus rings. Task chips use the blue tint (#1B2A47) with light blue text (#B3CDFF).
 
 ### Secondary
-- **Alert Red** (#E5484D): the Kegiatan mendadak button, sudden-event chips (tint #FDE2E3, text #B4232A), and the "deadline terancam" state. It never decorates.
+- **Alert Red** (#E5484D, hover #F0595E): the Kegiatan mendadak button, sudden-event chips (tint #3B1A1E, text #FFB1B3), "deadline terancam", and destructive actions (delete, reset).
 
 ### Tertiary
-- **Moved Amber** (tint #FFF1C2, text #7A5A00): blocks displaced by a reschedule, in the preview and for a while after it's applied.
+- **Moved Amber** (tint #3A2D10, text #F5CF74, line #A57C22): blocks displaced by a reschedule, in the preview and for a while after it's applied.
 
 ### Neutral
-- **Ink** (#1F2328): primary text.
-- **Slate** (#4B535C / #6B737C): secondary text, labels, inactive nav.
-- **Mist Sidebar** (#F6F7F9): sidebar and footer strip ground.
-- **Hairline** (#E3E6EA): dividers, card borders, grid lines (#F0F2F4 for hour rows).
-- **Fixed Grey** (#EEF0F3): fixed-schedule chips (Jadwal Tetap).
-- **Paper** (#FFFFFF): the work area.
-- **Safe Green** [to be resolved during implementation]: the "semua deadline aman" indicator, always paired with its text.
+- **Ink** (#E9ECF1): primary text.
+- **Slate** (#B3BAC4 / #8A929D): secondary text, labels, inactive nav. **Faint** (#69717C) for hour marks and placeholders.
+- **Paper** (#101318): the work area.
+- **Mist** (#0B0D11): sidebar and footer strip.
+- **Surface** (#181C23, hover #20252E): cards, popovers, modals, drawers.
+- **Hairline** (#272C35): dividers and borders; #1A1E25 for hour rows.
+- **Fixed** (#232832): fixed-schedule chips (Jadwal Tetap).
+- **Safe Green** (#5CCF95 on #14301F): "semua deadline aman" and "Terjadwal", always paired with text.
 
 ### Named Rules
-**The Red Means Interrupt Rule.** Red appears only for sudden events and deadlines at risk. A red element that isn't one of those is a bug.
+**The Red Means Interrupt Rule.** Red appears only for sudden events, deadlines at risk, and destructive actions. A red element that isn't one of those is a bug.
 
 **The Never Colour Alone Rule.** Every status colour (sudden, moved, safe, at risk) comes with a word or an icon. A chip's tint never carries its meaning by itself.
 
@@ -76,7 +78,7 @@ Responsive behaviour on narrow screens, and exact spacing values, are [to be res
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tonal layering (white work area, grey sidebar) and 1px hairlines, not shadows. Modals and popovers (the block detail popover, the Kegiatan mendadak modal, the task quick-add modal) are the only raised surfaces. Their shadow is [to be resolved during implementation] and must have a real offset and soft blur.
+Flat by default. Depth comes from tonal layering (mist sidebar, paper work area, surface panels) and 1px hairlines, not shadows. Popovers, modals, drawers and toasts are the only raised surfaces, with `0 12px 32px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35)`.
 
 ### Named Rules
 **The Flat Until Summoned Rule.** Nothing at rest casts a shadow. Elevation means something was opened.

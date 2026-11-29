@@ -60,6 +60,7 @@ A hybrid engine. A deterministic constraint engine owns time arithmetic (free-sl
 - Name: FlashB (chosen by the user on 29 Nov 2026, replacing the DPPL's proposed name "ChronosAI").
 - The Kegiatan Mendadak button is the primary, always-visible action and is specified as high-contrast red-orange. In the diff preview the sudden block is orange/red, displaced blocks are yellow, and the deadline indicator is green (safe) or red (at risk). These are functional color semantics, not a full palette.
 - Visual stance, chosen by the user (29 Nov 2026) after two direction rounds: the category standard, executed at full craft. Quality bar: Notion Calendar and Google Calendar. Future work should not smuggle an alternate "world" into the app without the user asking.
+- Dark theme only (user decision, 29 Nov 2026). The login/sign-up page uses a real stock video (Mixkit, licence recorded in `public/media/SOURCES.md`).
 - AI voice: short, concrete Indonesian explanations of what moved and why (for example, "Sudah dipindahkan ke Rabu 10:00, masih aman sebelum deadline Rabu 23:59").
 
 ## Evidence on Hand

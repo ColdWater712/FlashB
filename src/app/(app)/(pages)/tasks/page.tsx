@@ -1,8 +1,33 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import { loadProfile } from "@/lib/data";
+import { getUser } from "@/lib/supabase/server";
+import { localDate, nowMs } from "@/lib/time";
+import type { Task } from "@/lib/types";
+import { TasksClient } from "./tasks-client";
 
 export const metadata: Metadata = { title: "Tugas" };
 
-export default function Page() {
-  return <ComingSoon title="Tugas" description="Kelola semua target dengan filter dan sortir. Untuk sekarang, tambah tugas dan lihat daftar target dari Dashboard." />;
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ status?: string; sort?: string }> }) {
+  const { supabase, user } = await getUser();
+  if (!user) return null;
+  const params = await searchParams;
+  const profile = await loadProfile(supabase, user.id);
+  const now = nowMs();
+  const [{ data: tasks }, { data: blocks }] = await Promise.all([
+    supabase.from("tasks").select("*").order("deadline"),
+    supabase.from("schedule_blocks").select("task_id,end_time").eq("block_type", "TASK").eq("status", "SCHEDULED").gte("end_time", new Date(now).toISOString()),
+  ]);
+  const scheduled = [...new Set((blocks ?? []).map((b) => b.task_id as string))];
+
+  return (
+    <TasksClient
+      tasks={(tasks ?? []) as Task[]}
+      scheduledIds={scheduled}
+      tz={profile.timezone}
+      today={localDate(now, profile.timezone)}
+      now={now}
+      status={params.status ?? "all"}
+      sort={params.sort ?? "urgency"}
+    />
+  );
 }

@@ -22,6 +22,8 @@ Tanpa Supabase pun UI dashboard bisa dicoba di http://localhost:3000/dev-preview
 
 ## Status
 
-Sudah: login/daftar (Supabase Auth), dashboard timeline 1/7 hari, tambah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo penyesuaian terakhir.
+Sudah: login/daftar (Supabase Auth) dengan video latar dan demo interaktif, tema gelap, dashboard timeline 1/7 hari, tambah/ubah tugas, susun jadwal otomatis (pratinjau + terapkan), kegiatan mendadak (form cepat / ketik bebas via Groq, pratinjau sebelum-sesudah, deadline terancam + saran), aksi blok (selesai, kunci, keluarkan), Undo; halaman Rutinitas (jadwal tetap, jam tidur & fokus, peringatan bentrok), Tugas (filter, sortir, ubah, selesai, hapus), Riwayat (detail perubahan, pulihkan, filter tanggal), Pengaturan (profil, zona waktu, jeda istirahat, mode AI, tes koneksi AI, reset minggu ini).
 
-Belum: halaman Tugas, Rutinitas (input jadwal tetap), Riwayat, Pengaturan, Onboarding; "Minta opsi lain dari AI"; edit jam blok manual.
+Belum: Onboarding; "Minta opsi lain dari AI"; edit jam blok manual (seret/geser).
+
+Media: lihat `public/media/SOURCES.md` (video Mixkit, Mixkit Stock Video Free License).

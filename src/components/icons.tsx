@@ -137,7 +137,7 @@ export function Logo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden="true">
       <rect x="1" y="3" width="20" height="18" rx="4" fill="var(--color-blue)" />
-      <rect x="1" y="3" width="20" height="5" rx="2" fill="var(--color-blue-deep)" />
+      <rect x="1" y="3" width="20" height="5" rx="2" fill="#2a5fc8" />
       <path d="M12.5 9.5 8 15h3.5l-1 4 4.5-5.5h-3.5z" fill="#fff" />
     </svg>
   );

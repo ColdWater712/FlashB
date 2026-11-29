@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { signIn, signUp, type AuthState } from "./actions";
 
 const field =
-  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-[#c9ced4] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint aria-[invalid=true]:border-red";
+  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2.5 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-[#3a404b] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint aria-[invalid=true]:border-red";
 
 export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "daftar" ? signUp : signIn, {});
@@ -66,7 +66,7 @@ export function AuthForm({ mode, next }: { mode: "masuk" | "daftar"; next: strin
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-blue-deep disabled:cursor-progress disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-blue-hover disabled:cursor-progress disabled:opacity-70"
       >
         {pending && <Spinner />}
         {mode === "daftar" ? (pending ? "Membuat akun…" : "Buat akun") : pending ? "Masuk…" : "Masuk"}

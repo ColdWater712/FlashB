@@ -11,7 +11,7 @@ import { addDays, isDateString, localDate, nowMs, zonedToUtc } from "@/lib/time"
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-type Params = Promise<{ start?: string; view?: string }>;
+type Params = Promise<{ start?: string; view?: string; autogen?: string }>;
 
 export default function DashboardPage({ searchParams }: { searchParams: Params }) {
   return (
@@ -39,6 +39,7 @@ async function DashboardLoader({ searchParams }: { searchParams: Params }) {
 
   return (
     <Dashboard
+      autoGenerate={params.autogen === "1"}
       data={{
         user: { name: state.profile.name || (user.user_metadata?.name as string) || "", email: user.email ?? "" },
         profile: state.profile,

@@ -77,7 +77,7 @@ export function AppShell({
       <aside className="hidden w-[260px] shrink-0 border-r border-hairline bg-mist lg:block">{panel}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button className="absolute inset-0 bg-ink/30" aria-label="Tutup menu" onClick={() => setOpen(false)} />
+          <button className="absolute inset-0 bg-black/60" aria-label="Tutup menu" onClick={() => setOpen(false)} />
           <aside className="drawer-in absolute inset-y-0 left-0 w-[280px] border-r border-hairline bg-mist shadow-[var(--shadow-pop)]">
             <button onClick={() => setOpen(false)} aria-label="Tutup menu" className="absolute right-3 top-4 grid size-8 place-items-center rounded-[var(--radius-control)] text-slate hover:bg-hairline-soft">
               <IconX />

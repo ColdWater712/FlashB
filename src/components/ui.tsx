@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { IconX } from "./icons";
 
 export const inputClass =
-  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2 text-[14px] text-ink placeholder:text-faint transition-colors hover:border-[#c9ced4] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint disabled:bg-mist disabled:text-faint";
+  "mt-1.5 block w-full rounded-[var(--radius-control)] border border-hairline bg-paper px-3 py-2 text-[14px] text-ink placeholder:text-faint transition-colors hover:border-[#3a404b] focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-tint disabled:bg-mist disabled:text-faint";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "danger" | "ghost";
@@ -14,9 +14,9 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "secondary", size = "md", loading, className = "", children, disabled, ...props }: ButtonProps) {
   const v = {
-    primary: "bg-blue text-white hover:bg-blue-deep border-transparent",
-    danger: "bg-red text-white hover:bg-red-deep border-transparent",
-    secondary: "bg-paper text-ink border-hairline hover:bg-mist",
+    primary: "bg-blue text-white hover:bg-blue-hover border-transparent",
+    danger: "bg-red text-white hover:bg-red-hover border-transparent",
+    secondary: "bg-surface text-ink border-hairline hover:bg-surface-hover",
     ghost: "bg-transparent text-slate border-transparent hover:bg-hairline-soft hover:text-ink",
   }[variant];
   const s = size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-9 px-3.5 text-[14px]";
@@ -56,7 +56,7 @@ export function Notice({ tone, children }: { tone: "error" | "warn" | "ok" | "in
     error: "bg-red-tint text-red-deep",
     warn: "bg-amber-tint text-amber-ink",
     ok: "bg-green-tint text-green",
-    info: "bg-mist text-slate",
+    info: "bg-surface-hover text-slate",
   }[tone];
   return (
     <div role={tone === "error" ? "alert" : "status"} className={`rounded-[var(--radius-control)] px-3 py-2.5 text-[13.5px] leading-snug ${t}`}>
@@ -80,7 +80,7 @@ export function Modal({ open, onClose, title, children, width = 480 }: { open: b
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
-      className="m-auto w-[calc(100%-2rem)] rounded-[12px] border border-hairline bg-paper p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-ink/30"
+      className="m-auto w-[calc(100%-2rem)] rounded-[12px] border border-hairline bg-surface p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-black/60"
       style={{ maxWidth: width }}
     >
       {open && (
@@ -111,7 +111,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
     <aside
       role="dialog"
       aria-label={title}
-      className="drawer-in fixed inset-y-0 right-0 z-30 flex w-full max-w-[420px] flex-col border-l border-hairline bg-paper shadow-[var(--shadow-pop)]"
+      className="drawer-in fixed inset-y-0 right-0 z-30 flex w-full max-w-[420px] flex-col border-l border-hairline bg-surface shadow-[var(--shadow-pop)]"
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline px-5">
         <h2 className="text-[16px] font-semibold">{title}</h2>
@@ -122,5 +122,34 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
       {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-hairline px-5 py-3">{footer}</div>}
     </aside>
+  );
+}
+
+/** Notifikasi singkat di bawah layar. Hilang sendiri setelah 5 detik. */
+export function Toast({ tone, text, onClose }: { tone: "ok" | "error"; text: string; onClose: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 5000);
+    return () => clearTimeout(t);
+  }, [text, onClose]);
+  return (
+    <div
+      role="status"
+      className="drawer-in fixed bottom-6 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-4 py-2.5 text-[13.5px] text-ink shadow-[var(--shadow-pop)]"
+    >
+      {tone === "error" && <IconAlertSmall />}
+      {text}
+      <button onClick={onClose} aria-label="Tutup notifikasi" className="text-slate-soft hover:text-ink">
+        <IconX size={14} />
+      </button>
+    </div>
+  );
+}
+
+function IconAlertSmall() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-red-deep)" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9v4M12 17h.01" />
+    </svg>
   );
 }

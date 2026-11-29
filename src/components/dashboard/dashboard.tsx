@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { awakeWindows, freeMinutesByDate, subtract, toInterval, urgency } from "@/lib/engine/core";
 import type { GenerateResult, SuddenPlan } from "@/lib/engine/schedule";
 import { addDays, fmtDuration, fmtRange, fmtStamp, fmtTime, parseHM, zonedToUtc } from "@/lib/time";
@@ -30,7 +30,17 @@ export interface DashboardData {
   aiConfigured: boolean;
 }
 
-export function Dashboard({ data, api = httpApi, onNavigate }: { data: DashboardData; api?: DashboardApi; onNavigate?: (start: string, days: number) => void }) {
+export function Dashboard({
+  data,
+  api = httpApi,
+  onNavigate,
+  autoGenerate = false,
+}: {
+  data: DashboardData;
+  api?: DashboardApi;
+  onNavigate?: (start: string, days: number) => void;
+  autoGenerate?: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { profile, start, days, today, now } = data;
@@ -52,6 +62,18 @@ export function Dashboard({ data, api = httpApi, onNavigate }: { data: Dashboard
     const t = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // "Jadwalkan semua" dari halaman Tugas membuka pratinjau penyusunan otomatis.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoGenerate || autoRan.current) return;
+    const t = setTimeout(() => {
+      autoRan.current = true;
+      void runGenerate();
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGenerate]);
 
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
   const navigate = (s: string, d: number) => (onNavigate ? onNavigate(s, d) : startTransition(() => router.push(`/dashboard?start=${s}&view=${d}`)));
@@ -192,7 +214,7 @@ export function Dashboard({ data, api = httpApi, onNavigate }: { data: Dashboard
           {targets.map((t) => {
             const risk = t.status === "DEADLINE_AT_RISK" && !scheduledTaskIds.has(t.id);
             return (
-              <li key={t.id} className="rounded-[var(--radius-card)] border border-hairline bg-paper px-3 py-2.5">
+              <li key={t.id} className="rounded-[var(--radius-card)] border border-hairline bg-surface px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-[13.5px] font-medium leading-snug">{t.title}</span>
                   <PriorityDot priority={t.priority} />
@@ -316,7 +338,7 @@ export function Dashboard({ data, api = httpApi, onNavigate }: { data: Dashboard
           setToast({ tone: "ok", text: `"${title}" ditambahkan. Tekan "Susun jadwal otomatis" untuk menempatkannya.` });
           refresh();
         }}
-        api={api}
+        submit={api.addTask}
         tz={tz}
         today={today}
       />
@@ -383,10 +405,10 @@ export function Dashboard({ data, api = httpApi, onNavigate }: { data: Dashboard
       </Modal>
 
       {toast && (
-        <div role="status" className="drawer-in fixed bottom-20 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] bg-ink px-4 py-2.5 text-[13.5px] text-white shadow-[var(--shadow-pop)]">
-          {toast.tone === "error" && <IconAlert size={15} className="shrink-0 text-[#ff9b9e]" />}
+        <div role="status" className="drawer-in fixed bottom-20 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-[var(--radius-control)] border border-hairline bg-surface-hover px-4 py-2.5 text-[13.5px] text-ink shadow-[var(--shadow-pop)]">
+          {toast.tone === "error" && <IconAlert size={15} className="shrink-0 text-red-deep" />}
           {toast.text}
-          <button onClick={() => setToast(null)} aria-label="Tutup notifikasi" className="text-white/70 hover:text-white">
+          <button onClick={() => setToast(null)} aria-label="Tutup notifikasi" className="text-slate-soft hover:text-ink">
             <IconX size={14} />
           </button>
         </div>
@@ -396,7 +418,7 @@ export function Dashboard({ data, api = httpApi, onNavigate }: { data: Dashboard
 }
 
 function PriorityDot({ priority }: { priority: Task["priority"] }) {
-  const c = { CRITICAL: "bg-red", HIGH: "bg-blue", MEDIUM: "bg-[#8fb0f5]", LOW: "bg-hairline" }[priority];
+  const c = { CRITICAL: "bg-red", HIGH: "bg-blue", MEDIUM: "bg-[#7f9fd6]", LOW: "bg-faint" }[priority];
   return <span className={`mt-1.5 size-2 shrink-0 rounded-full ${c}`} title={`Prioritas ${PRIORITY_LABEL[priority]}`} aria-hidden="true" />;
 }
 
@@ -476,7 +498,7 @@ function BlockPopover({
   return (
     <>
       <button className="fixed inset-0 z-40 cursor-default" aria-label="Tutup detail" onClick={onClose} />
-      <div role="dialog" aria-label={item.title} className="fixed z-50 rounded-[var(--radius-card)] border border-hairline bg-paper p-3.5 shadow-[var(--shadow-pop)]" style={{ left: x, top: y, width }}>
+      <div role="dialog" aria-label={item.title} className="fixed z-50 rounded-[var(--radius-card)] border border-hairline bg-surface p-3.5 shadow-[var(--shadow-pop)]" style={{ left: x, top: y, width }}>
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-[14.5px] font-semibold leading-snug">{item.title}</h3>
           <button onClick={onClose} aria-label="Tutup" className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-[6px] text-slate hover:bg-hairline-soft">
@@ -525,7 +547,7 @@ function BlockPopover({
 
 function PopAction({ onClick, icon, children }: { onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[13.5px] text-ink hover:bg-mist">
+    <button onClick={onClick} className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[13.5px] text-ink hover:bg-surface-hover">
       <span className="text-slate">{icon}</span>
       {children}
     </button>

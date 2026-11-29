@@ -151,7 +151,7 @@ export function SuddenPanel({
             Masukkan kegiatan yang baru muncul. FlashB mencari tugas yang tertabrak dan memindahkannya tanpa melewati deadline. Belum ada yang disimpan
             sampai Anda menyetujui.
           </p>
-          <div role="tablist" aria-label="Cara input" className="grid grid-cols-2 rounded-[var(--radius-control)] bg-mist p-1 text-[13.5px]">
+          <div role="tablist" aria-label="Cara input" className="grid grid-cols-2 rounded-[var(--radius-control)] bg-paper p-1 text-[13.5px]">
             {(
               [
                 ["form", "Form cepat"],
@@ -163,7 +163,7 @@ export function SuddenPanel({
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={`rounded-[6px] py-1.5 font-medium transition-colors ${tab === id ? "bg-paper text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]" : "text-slate hover:text-ink"}`}
+                className={`rounded-[6px] py-1.5 font-medium transition-colors ${tab === id ? "bg-surface-hover text-ink shadow-[0_1px_2px_rgba(0,0,0,0.4)]" : "text-slate hover:text-ink"}`}
               >
                 {label}
               </button>
@@ -283,7 +283,7 @@ function Preview({
       )}
 
       {explanation && (
-        <div className="rounded-[var(--radius-card)] bg-mist px-3.5 py-3">
+        <div className="rounded-[var(--radius-card)] bg-paper px-3.5 py-3">
           <p className="text-[14px] leading-relaxed">{explanation.text}</p>
           <p className="mt-1.5 text-[12px] text-slate-soft">
             {explanation.provider ? `Penjelasan oleh AI (${explanation.provider === "gemini" ? "Gemini" : "Groq"}) · jam dihitung mesin FlashB` : "Ringkasan otomatis · AI tidak dipakai"}

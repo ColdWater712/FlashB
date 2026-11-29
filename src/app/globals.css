@@ -1,45 +1,49 @@
 @import "tailwindcss";
 
-/* Token FlashB — lihat DESIGN.md. Standar kategori: kanvas putih, sidebar abu dingin, satu biru utama. */
+/* Token FlashB — lihat DESIGN.md. Tema gelap (satu-satunya tema): kanvas grafit, sidebar lebih gelap, satu biru utama. */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
-  --color-paper: #ffffff;
-  --color-mist: #f6f7f9;
-  --color-hairline: #e3e6ea;
-  --color-hairline-soft: #f0f2f4;
-  --color-ink: #1f2328;
-  --color-slate: #4b535c;
-  --color-slate-soft: #6b737c;
-  --color-faint: #8a9199;
+  --color-paper: #101318; /* kanvas kerja */
+  --color-mist: #0b0d11; /* sidebar & strip bawah */
+  --color-surface: #181c23; /* panel, popover, modal, kartu */
+  --color-surface-hover: #20252e;
+  --color-hairline: #272c35;
+  --color-hairline-soft: #1a1e25;
+  --color-ink: #e9ecf1;
+  --color-slate: #b3bac4;
+  --color-slate-soft: #8a929d;
+  --color-faint: #69717c;
 
-  --color-blue: #2f6feb;
-  --color-blue-deep: #1f4fbf;
-  --color-blue-tint: #dce7fd;
-  --color-blue-wash: #eef3fe;
+  --color-blue: #4a8bff;
+  --color-blue-hover: #6a9fff;
+  --color-blue-deep: #b3cdff; /* teks di atas tint biru */
+  --color-blue-tint: #1b2a47;
+  --color-blue-wash: #142038;
 
   --color-red: #e5484d;
-  --color-red-deep: #b4232a;
-  --color-red-tint: #fde2e3;
+  --color-red-hover: #f0595e;
+  --color-red-deep: #ffb1b3; /* teks di atas tint merah */
+  --color-red-tint: #3b1a1e;
 
-  --color-amber-tint: #fff1c2;
-  --color-amber-ink: #7a5a00;
-  --color-amber-line: #e0b43a;
+  --color-amber-tint: #3a2d10;
+  --color-amber-ink: #f5cf74;
+  --color-amber-line: #a57c22;
 
-  --color-green: #1f8a4c;
-  --color-green-tint: #dcf3e5;
+  --color-green: #5ccf95;
+  --color-green-tint: #14301f;
 
-  --color-fixed: #eef0f3;
+  --color-fixed: #232832;
 
   --radius-chip: 6px;
   --radius-control: 8px;
   --radius-card: 10px;
 
-  --shadow-pop: 0 8px 24px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
@@ -54,7 +58,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-blue-tint);
+  background: #2c4a85;
   color: var(--color-ink);
 }
 
@@ -65,7 +69,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c9ced4 transparent;
+  scrollbar-color: #3a404b transparent;
 }
 
 input,
